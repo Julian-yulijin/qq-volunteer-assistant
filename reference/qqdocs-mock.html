@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>腾讯文档结构仿制（点击后出现编辑框）</title>
+<style>
+body{font-family:"Microsoft YaHei UI",sans-serif;background:#1e1e1e;color:#ddd;margin:0;padding:24px}
+.page{max-width:760px;margin:0 auto}
+h1{font-size:20px;margin:12px 0 24px}
+.question{background:#2a2a2a;border-radius:8px;padding:16px;margin:14px 0}
+.question-title{font-size:14px;margin-bottom:10px}
+.form-simple-main{background:#333;border:1px solid #444;border-radius:4px;padding:8px;min-height:22px;cursor:text}
+.form-ui-component-basic-text.disabled{color:#888}
+.form-simple-main textarea{width:100%;background:#333;color:#eee;border:0;outline:none;resize:none;height:22px;font:inherit}
+.form-choice-option{padding:6px 0}
+.form-choice-option-text-content{cursor:pointer;padding-left:22px;position:relative}
+.form-choice-option-text-content::before{content:"○";position:absolute;left:0}
+.form-choice-option-text-content.selected::before{content:"●";color:#4d9fff}
+button{background:#2b6cff;color:#fff;border:0;border-radius:4px;padding:10px 28px;margin-top:20px;cursor:pointer}
+</style></head>
+<body>
+<div class="page">
+  <h1>12.6下午润安社区阳光课后辅导</h1>
+  <div class="question" id="q1"><div class="question-main">
+    <div class="question-main-index"><span class="required-span">*</span></div>
+    <div class="question-main-content">
+      <div class="question-title"><span>姓名</span></div>
+      <div class="question-content readonly"><div class="form-simple">
+        <div class="form-simple-main form-ui-component-basic size-small multiple with-border">
+          <div class="form-ui-component-basic-text disabled">未填写</div></div>
+      </div></div>
+    </div></div></div>
+  <div class="question" id="q2"><div class="question-main"><div class="question-main-content">
+    <div class="question-title"><span>学号</span></div>
+    <div class="question-content readonly"><div class="form-simple">
+      <div class="form-simple-main form-ui-component-basic size-small multiple with-border">
+        <div class="form-ui-component-basic-text disabled">未填写</div></div>
+    </div></div>
+  </div></div></div>
+  <div class="question" id="q3"><div class="question-main"><div class="question-main-content">
+    <div class="question-title"><span>联系方式</span></div>
+    <div class="question-content readonly"><div class="form-simple">
+      <div class="form-simple-main form-ui-component-basic size-small multiple with-border">
+        <div class="form-ui-component-basic-text disabled">未填写</div></div>
+    </div></div>
+  </div></div></div>
+  <div class="question" id="q4"><div class="question-main"><div class="question-main-content">
+    <div class="question-title"><span>学院/书院</span></div>
+    <div class="question-content"><div class="form-choice">
+      <div class="form-choice-option"><span class="form-choice-option-text-content">示例学院</span></div>
+      <div class="form-choice-option"><span class="form-choice-option-text-content">模拟学院</span></div>
+      <div class="form-choice-option"><span class="form-choice-option-text-content">示例书院</span></div>
+    </div></div>
+  </div></div></div>
+  <button id="submitBtn">提交</button>
+</div>
+<script>
+// 模拟腾讯文档：点一下才出现 textarea，失焦后把值写回只读展示
+document.querySelectorAll('.form-simple-main').forEach(function(main){
+  main.addEventListener('click', function(){
+    if (main.dataset.editing === '1') return;
+    main.dataset.editing = '1';
+    main.innerHTML = '';
+    var ta = document.createElement('textarea');
+    ta.className = 'ed';
+    main.appendChild(ta);
+    ta.focus();
+    ta.addEventListener('blur', function(){
+      var v = ta.value;
+      main.dataset.editing = '';
+      main.innerHTML = '';
+      var d = document.createElement('div');
+      d.className = 'form-ui-component-basic-text' + (v ? '' : ' disabled');
+      d.textContent = v || '未填写';
+      main.appendChild(d);
+    });
+  });
+});
+document.querySelectorAll('.form-choice-option-text-content').forEach(function(el){
+  el.addEventListener('click', function(){
+    el.closest('.question').querySelectorAll('.form-choice-option-text-content')
+      .forEach(function(o){ o.classList.remove('selected'); o.setAttribute('aria-checked','false'); });
+    el.classList.add('selected'); el.setAttribute('aria-checked','true');
+  });
+});
+document.getElementById('submitBtn').addEventListener('click', function(){
+  window.__submitted = true;
+  document.body.insertAdjacentHTML('beforeend','<div class="result">提交成功</div>');
+});
+</script>
+</body></html>

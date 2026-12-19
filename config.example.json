@@ -1,0 +1,19 @@
+{
+  "qq": {
+    "group_name": "",
+    "groups": [],
+    "poll_interval_ms": 120,
+    "scan_messages": 4,
+    "secondary_min_interval_s": 2
+  },
+  "link": {
+    "pattern": "https://(?:(?:v|www)\\.wjx\\.cn/vm/[A-Za-z0-9_-]+\\.aspx|docs\\.qq\\.com/form/(?:page/)?[A-Za-z0-9_/-]+)(?:[?#][^\\s|、，。；）)】\\]\"'<>]*)?",
+    "keywords": ["报名", "志愿", "招募"]
+  },
+  "form": {"submit": "manual", "rules": []},
+  "availability": {
+    "travel_minutes": 25, "weekly": [], "exclude_dates": [], "allowed_dates": [], "appearance": false
+  },
+  "edge": {"port": 19337, "profile_dir": ".edge-profile", "minimize": true},
+  "notify": {"enabled": false, "chat_name": "我的手机", "timeout_s": 600, "hotkey": "F8"}
+}
