@@ -14,37 +14,17 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:10px 13px
 pre{background:#122e43;color:#f6fcff;padding:15px;overflow:auto;white-space:pre-wrap;font-size:14px}
 @media(max-width:860px){.wrap{display:block;padding:8px}nav{position:static}main{padding:14px}h1{font-size:26px}}
 @media print{nav{display:none}.wrap{display:block;padding:0}main{padding:0}tr{break-inside:avoid}}
-</style><div class="wrap"><nav><b>使用说明 · v1.1.0</b><a href="#先看这里">先看这里</a><a href="#1看看电脑是否合适">1 看看电脑是否合适</a><a href="#2下载并解压">2 下载并解压</a><a href="#3第一次打开助手">3 第一次打开助手</a><a href="#4让助手能读到QQ群">4 让助手能读到 QQ 群</a><a href="#5四个设置页怎么用">5 四个设置页怎么用</a><a href="#6检查电脑是否准备好了">6 检查电脑是否准备好了</a><a href="#7开始监听和电脑报名">7 开始监听和电脑报名</a><a href="#8可选的手机确认模式">8 可选的手机确认模式</a><a href="#9以后每天怎么用">9 以后每天怎么用</a><a href="#10遇到问题按这张表找">10 遇到问题按这张表找</a><a href="#11更新换电脑清除数据">11 更新、换电脑、清除数据</a><a href="#12给熟悉命令行的用户">12 给熟悉命令行的用户</a></nav><main><h1 id="QQ志愿报名助手">QQ 志愿报名助手</h1>
+</style><div class="wrap"><nav><b>使用说明 · v1.0.0</b><a href="#先看这里">先看这里</a><a href="#1看看电脑是否合适">1 看看电脑是否合适</a><a href="#2下载并解压">2 下载并解压</a><a href="#3第一次打开助手">3 第一次打开助手</a><a href="#4让助手能读到QQ群">4 让助手能读到 QQ 群</a><a href="#5按顺序填写四个设置页">5 按顺序填写四个设置页</a><a href="#6检查电脑是否准备好了">6 检查电脑是否准备好了</a><a href="#7开始监听和电脑报名">7 开始监听和电脑报名</a><a href="#8可选的手机确认模式">8 可选的手机确认模式</a><a href="#9以后每天怎么用">9 以后每天怎么用</a><a href="#10遇到问题按这张表找">10 遇到问题按这张表找</a><a href="#11更新换电脑清除数据">11 更新、换电脑、清除数据</a><a href="#12给熟悉命令行的用户">12 给熟悉命令行的用户</a></nav><main><h1 id="QQ志愿报名助手">QQ 志愿报名助手</h1>
 <p><strong>Windows 版 · 简体中文 · 需要 Python 3.12、电脑版 QQ 和 Microsoft Edge</strong></p>
 <p>如果你常在 QQ 群里等志愿活动报名，可以让助手帮你留意新消息。它会识别支持的报名链接，按你填写的时间表检查冲突，再把你保存的资料填到表里。<strong>默认由你在浏览器里检查并亲自提交。</strong></p>
 <p><a href="https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/latest/download/QQ-Volunteer-Assistant-Windows.zip">下载 Windows 使用包</a> · <a href="https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/latest">查看版本和校验值</a> · <a href="https://github.com/Julian-yulijin/qq-volunteer-assistant/issues">反馈问题</a></p>
 <blockquote>
-<p><strong>第一次用？</strong> 下载 ZIP，右键选“全部解压”，在解压后的文件夹里双击 <strong>使用说明.html</strong>。它和这份说明内容相同，断网也能看。同学分享包已填好两个群名，GitHub 下载包需要自己填。不需要 GitHub 账号、Git、编程软件或管理员命令。</p>
+<p><strong>第一次用？</strong> 下载 ZIP，右键选“全部解压”，在解压后的文件夹里双击 <strong>使用说明.html</strong>。它和这份说明内容相同，断网也能看。打开 START.cmd 后，只需在第一栏填写群名就能开始使用。不需要 GitHub 账号、Git、编程软件或管理员命令。</p>
 </blockquote>
 <h2 id="先看这里">先看这里</h2>
-<p><strong>第一次安装</strong>　装好 Python 3.12 → 下载并解压 → 双击 START.cmd → 点“启动 QQ”并登录 → 在 QQ 里打开目标群 → 核对或填写群名 → 填自己的空闲时间 → 保存设置 → 环境检查 → 开始监听。</p>
+<p><strong>第一次安装</strong>　装好 Python 3.12 → 下载并解压 → 双击 START.cmd → 点“启动 QQ”并登录 → 在 QQ 里打开目标群 → 在助手第一栏填群名 → 保存设置 → 环境检查 → 开始监听。</p>
 <p><strong>已经装好</strong>　双击 START.cmd → 启动 QQ → 打开主群 → 开始监听。资料和时间设置会保留。要结束，在显示“盯着群”的窗口里按 Ctrl + C。</p>
-<h3 id="同校同学怎么设置">同校同学怎么设置</h3>
-<table>
-<thead>
-<tr>
-<th>你拿到的文件</th>
-<th>第一次打开后做什么</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>QQ-Volunteer-Assistant-Classmates.zip</td>
-<td>已填好主群和副群，启动后直接显示「空闲时间」。点「监听群」核对名称，没加入的群删掉对应行。请只在同学之间分享原始压缩包。</td>
-</tr>
-<tr>
-<td>QQ-Volunteer-Assistant-Windows.zip</td>
-<td>公开版不含真实群名。在「监听群」按顺序填好主群和副群，再点「空闲时间」。</td>
-</tr>
-</tbody>
-</table>
-<p><strong>平时只需维护自己的空闲时间。</strong> 两个包共用招募识别、问卷填写规则和监听频率。每次检查最近 3 条消息，主群轮询间隔设为 60 毫秒，副群两次读取至少间隔 1 秒。电脑负载和 QQ 界面刷新都会影响实际速度。</p>
-<p>报名资料可选，需要预填时请第一次填好自己的资料。手机通知和活动资格确认由本人决定。保存后下次打开会沿用。换课表时先停止监听，修改对应星期、保存，再开始监听。请勿转发用过的文件夹。</p>
+<p>只有群名必填。报名资料、空闲时间、手机通知都可以以后再设。</p>
 <table>
 <thead>
 <tr>
@@ -120,11 +100,11 @@ pre{background:#122e43;color:#f6fcff;padding:15px;overflow:auto;white-space:pre-
 <li>回到助手，点 <strong>启动 QQ</strong>。它会带上便于读取窗口文字的启动参数，不会强行结束原来的 QQ 进程。</li>
 <li>若出现选文件窗口，请选择自己电脑上已经安装的 QQ.exe。可以在桌面 QQ 快捷方式上点右键，选择“打开文件所在的位置”确认位置。不要选择网上下载的陌生程序。</li>
 <li>在 QQ 自己的登录窗口扫码或确认登录。助手不需要你的密码。</li>
-<li>找到发布招募的群，点进去，让右边能看到最近几条聊天。建议把群置顶，让左侧会话列表也能看到它。有副群时也请置顶，确保两个会话都在左侧可见。</li>
+<li>找到发布招募的群，点进去，让右边能看到最近几条聊天。建议把群置顶，让左侧会话列表也能看到它。第一次只设置一个群，成功后再加其他群。</li>
 </ol>
-<h2 id="5四个设置页怎么用">5　四个设置页怎么用</h2>
+<h2 id="5按顺序填写四个设置页">5　按顺序填写四个设置页</h2>
 <h3 id="监听群">① 监听群</h3>
-<p>把 QQ 聊天窗口顶部显示的<strong>群名</strong>填进去，不填群号码、群链接或自己的群昵称。保留名称里的括号、空格、符号和年份。第一行是主群，每个副群另起一行。分享包的群名正确就不用改。以下是虚构示例。</p>
+<p>把 QQ 聊天窗口顶部显示的<strong>群名</strong>填进去，不填群号码、群链接或自己的群昵称。保留名称里的括号、空格、符号和年份。第一行是主群，每个副群另起一行。下面只是演示，请换成自己的群名。</p>
 <pre><code>校园图书馆志愿服务群
 周末社区志愿服务群
 </code></pre>
@@ -132,21 +112,12 @@ pre{background:#122e43;color:#f6fcff;padding:15px;overflow:auto;white-space:pre-
 <h3 id="报名资料">② 报名资料</h3>
 <p>所有资料都可以留空。姓名、学号、手机号、QQ 号、学院、班级、性别、政治面貌按需填写。学号开头有 0 时照常输入。学院和班级尽量使用学校问卷里的正式写法。</p>
 <p><strong>只想自己填表时，这一页直接跳过。</strong> 确认群名和网页来源后，可以按需填写。没有匹配规则的必答项会留给你自己补。请看清网页上的实际答案，特别是同意条款、身份资格、服从安排和时间段。</p>
-<p>填了手机号后，题名含“联系方式”的输入框也可能填入该号码。若表单要求其他联系方式，请自己改正。</p>
 <h3 id="空闲时间">③ 空闲时间</h3>
-<ol>
-<li>按自己的课表填<strong>可以参加活动的时间</strong>。例如周三只有下午有空，就在周三一栏写 13:00-18:00。</li>
-<li>如果只有周三有空，另外六行保持空白。点击「保存设置」。下次打开仍会显示你填过的时间。</li>
-<li>群消息中的活动时间会先用于筛选。问卷里题名含“活动时间”“时间段”“服务时间”“活动日期”时，助手会尝试从带月、日、起止时刻的选项中选出预留路程后仍符合课表的最早一项。比如 13:00 才有空、路程 25 分钟，13:10 开始的场次会跳过，14:00–16:00 可以选。</li>
-<li>
-<p>找不到合适时段或只有“上午场”这种文字时，请自己核对。七天全空时不会按星期筛选，也不会代选问卷时段。</p>
-</li>
-<li>
-<p>七天全部空白表示不限制星期和时段。只要填了其中一天，其余没有填写的日子就视为没空。</p>
-</li>
+<ul>
+<li>七天全部空白表示不限制星期和时段。只要填了其中一天，其余没有填写的日子就视为没空。</li>
 <li>用 24 小时制，小时和分钟各写两位。两个时间之间用短横线，多个区间用逗号隔开。上午九点写 09:00。一天结束用 23:59。</li>
 <li>“路程”是出发前预留的分钟数，默认 25。填 0 可以不预留。需要从集合时间倒推，未识别到集合时间时通常按活动开始时间倒推。</li>
-</ol>
+</ul>
 <table>
 <thead>
 <tr>
@@ -367,7 +338,7 @@ pre{background:#122e43;color:#f6fcff;padding:15px;overflow:auto;white-space:pre-
 </table>
 <h3 id="要反馈问题时">要反馈问题时</h3>
 <p>到 <a href="https://github.com/Julian-yulijin/qq-volunteer-assistant/issues">Issues</a> 新建问题。可以复制下面几行，删除任何能识别个人和活动的内容后再发布。</p>
-<pre><code>使用版本 v1.1.0
+<pre><code>使用版本 v1.0.0
 Windows 版本与 QQ 版本
 点过哪几个按钮
 本来希望看到什么

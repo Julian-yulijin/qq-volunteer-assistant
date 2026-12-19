@@ -24,26 +24,9 @@ class PublicSettings(unittest.TestCase):
     def test_profile(self):
         settings=launcher.build(self.example,"A\nB\nA",{"姓名":"示例","学号":""},["09:00-11:30，13:00-14:00"]+[""]*6,"10",False,False)
         self.assertEqual(settings["qq"]["groups"],["A","B"])
-        self.assertEqual(len(settings["form"]["rules"]),2)
+        self.assertEqual(len(settings["form"]["rules"]),1)
         self.assertEqual(len(settings["availability"]["weekly"][0]["ranges"]),2)
         self.assertFalse(self.example["form"]["rules"])
-
-    def test_classmates(self):
-        def saved(start):
-            return launcher.build(self.example,"A\nB",{},[start+"：00至17：00"]*7,"25",False,False)
-        morning, afternoon = saved("09"), saved("13")
-        self.assertEqual(morning["qq"],afternoon["qq"])
-        q = dict(i=0,label="活动时间",options=["6月5日 09:10-10:00","6月5日 10:00-11:00","6月5日 14:00-16:00"])
-        for settings, index in [(morning,1),(afternoon,2)]:
-            plan, missing=filler.build_plan([q],settings["form"]["rules"],settings["availability"])
-            self.assertEqual(plan[0]["value"],q["options"][index])
-            self.assertFalse(missing)
-
-    def test_clear_schedule(self):
-        saved=launcher.build(self.example,"A",{},["09:00-16:00"]*7,"25",False,False)
-        cleared=launcher.build(saved,"A",{},[""]*7,"25",False,False)
-        self.assertFalse(cleared["form"]["rules"])
-        self.assertFalse(cleared["availability"]["weekly"])
 
     def test_invalid(self):
         for bad in ("14:00-13:00","中午","11:20-24:00"):
