@@ -668,7 +668,7 @@ def cmd_selftest() -> int:
     if not os.path.isfile(os.path.join(ROOT,"tests","test_public.py")):
         print("开发测试仅包含在 GitHub 源码仓库中。普通使用请打开 START.cmd。")
         return 2
-    for script in ("test_features.py","test_public.py", "test_confirm.py", "test_inbox.py", "test_fill.py"):
+    for script in ("test_ai_setup.py","test_features.py","test_public.py", "test_confirm.py", "test_inbox.py", "test_fill.py"):
         status = subprocess.call([sys.executable, "-B", os.path.join(ROOT, "tests", script)])
         if status:
             return status

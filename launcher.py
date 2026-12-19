@@ -11,6 +11,7 @@ from tkinter import ttk, messagebox, filedialog
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT/"src"))
 import features
+import ai_setup
 from feature_editor import Editor
 SETTINGS = ROOT / "config.json"
 TEMPLATE = ROOT / "config.example.json"
@@ -54,7 +55,7 @@ def build(old, groups, profile, week, travel, phone, appearance):
 
 def main():
     win=tk.Tk()
-    win.title("QQ 志愿报名助手  ·  1.2.0")
+    win.title("QQ 志愿报名助手  ·  1.3.0")
     win.geometry("780x640")
     win.minsize(680,590)
     style=ttk.Style()
@@ -70,7 +71,11 @@ def main():
         return 1
     layout=ttk.Frame(win,padding=14)
     layout.pack(fill="both",expand=True)
-    ttk.Label(layout,text="QQ 志愿报名助手",font=("Microsoft YaHei UI",16,"bold")).pack(anchor="w")
+    header=ttk.Frame(layout)
+    header.pack(fill="x")
+    ttk.Button(header,text="AI 辅助配置",command=lambda:ai_setup.show(
+        win,ROOT,DAYS,ranges,groups,profile,week,travel,mode,editor)).pack(side="right")
+    ttk.Label(header,text="QQ 志愿报名助手",font=("Microsoft YaHei UI",16,"bold")).pack(anchor="w")
     ttk.Label(layout,text="填写群名 → 保存设置 → 启动 QQ 并打开主群 → 环境检查 → 开始监听").pack(anchor="w",pady=5)
     tabs=ttk.Notebook(layout)
     tabs.pack(fill="both",expand=True)
