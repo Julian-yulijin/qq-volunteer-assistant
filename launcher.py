@@ -9,6 +9,9 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0,str(ROOT/"src"))
+import features
+from feature_editor import Editor
 SETTINGS = ROOT / "config.json"
 TEMPLATE = ROOT / "config.example.json"
 DAYS = ["周一","周二","周三","周四","周五","周六","周日"]
@@ -51,14 +54,16 @@ def build(old, groups, profile, week, travel, phone, appearance):
 
 def main():
     win=tk.Tk()
-    win.title("QQ 志愿报名助手  ·  1.0.0")
-    win.geometry("680x590")
-    win.minsize(590,540)
+    win.title("QQ 志愿报名助手  ·  1.2.0")
+    win.geometry("780x640")
+    win.minsize(680,590)
     style=ttk.Style()
     style.configure("TLabel",font=("Microsoft YaHei UI",10))
     style.configure("TButton",padding=(6,6))
     try:
         cfg=json.loads((SETTINGS if SETTINGS.exists() else TEMPLATE).read_text(encoding="utf-8-sig"))
+        features.validate(cfg.get("features",[]))
+        current_mode=features.mode(cfg)
     except Exception as exc:
         messagebox.showerror("读取设置失败",f"{exc}\n请备份 config.json 并按说明恢复。")
         win.destroy()
@@ -70,7 +75,7 @@ def main():
     tabs=ttk.Notebook(layout)
     tabs.pack(fill="both",expand=True)
     pages=[]
-    for title in ["  1  监听群  ","  2  报名资料  ","  3  空闲时间  ","  4  通知与确认  "]:
+    for title in ["  1  监听群  ","  2  报名资料  ","  3  空闲时间  ","  4  报名方式  ","  5  自定义功能  "]:
         page=ttk.Frame(tabs,padding=10)
         tabs.add(page,text=title)
         pages.append(page)
@@ -84,7 +89,8 @@ def main():
         field.pack(side="left",fill="x",expand=True)
         field.insert(0,str(value))
         return field
-    first,details,schedule,options=pages
+    first,details,schedule,options,extra=pages
+    editor=Editor(extra,cfg.get("features",[]))
     line(first,"要监听的 QQ 群名，每行一个。第一行是主群。请只填写你信任的群。")
     groups=tk.Text(first,height=4,width=35,font=("Microsoft YaHei UI",10))
     groups.pack(fill="x")
@@ -103,18 +109,25 @@ def main():
         val=",".join("-".join(slot) for item in av["weekly"] if i in item["days"] for slot in item["ranges"])
         week.append(entry(schedule,day,val))
     travel=entry(schedule,"路程（分钟）",av["travel_minutes"])
-    phone=tk.BooleanVar(value=cfg["notify"]["enabled"])
+    mode=tk.StringVar(value=current_mode)
     appearance=tk.BooleanVar(value=av.get("appearance",False))
-    line(options,"默认只在电脑预填，由你在浏览器里手动提交。")
-    ttk.Checkbutton(options,text="启用 QQ「我的手机」通知、回复确认与全局 F8",variable=phone).pack(anchor="w",pady=6)
-    line(options,"请先确认「我的手机」是你本人的设备会话。通知会包含招募信息、已填题目名称和链接。等待时回复 1 或按 F8 会尝试提交，回复 0 取消。")
+    line(options,"请选择一种报名方式。默认由本人在网页上提交。")
+    for value,text in zip(features.MODES,[
+        "仅预填 · 在电脑上核对并手动提交",
+        "确认后提交 · QQ「我的手机」回复 1 或按 F8 提交，回复 0 取消",
+        "直接提交 · 符合条件时不再询问，无法核实时转电脑手动处理"]):
+        ttk.Radiobutton(options,text=text,variable=mode,value=value).pack(anchor="w",pady=4)
+    line(options,"只有确认模式发送手机通知。直接提交可能产生真实报名，请只监听可信群，并遵守活动规则。")
+    ttk.Separator(options).pack(fill="x",pady=6)
     ttk.Checkbutton(options,text="我符合指定的发色、着装和言行要求，对该题回答“能”",variable=appearance).pack(anchor="w",pady=6)
-    line(options,"只有你确认符合要求时才勾。其他承诺题留给本人处理。")
+    line(options,"只有你确认符合要求时才勾。其他题目可在「5 自定义功能」逐条设置。")
     def save(silent=False):
         nonlocal cfg
         try:
             candidate=build(cfg,groups.get("1.0","end"),{k:v.get() for k,v in profile.items()},
-                            [f.get() for f in week],travel.get().strip(),phone.get(),appearance.get())
+                            [f.get() for f in week],travel.get().strip(),mode.get()=="confirm",appearance.get())
+            candidate["form"]["mode"]=mode.get()
+            candidate["features"]=features.validate(editor.items)
             temp=SETTINGS.with_suffix(".tmp")
             temp.write_text(json.dumps(candidate,ensure_ascii=False,indent=2),encoding="utf8")
             temp.replace(SETTINGS)
@@ -128,6 +141,10 @@ def main():
     def launch(command):
         if not save(True):
             return
+        if command=="watch" and mode.get()=="auto":
+            if not messagebox.askyesno("确认本次直接提交","监听期间，符合条件的活动会真实提交，不再等你确认。请核对群名、空闲时间和所有预设答案。\n遇到无法核实的表单请在电脑处理。确定启动吗？",default="no"):
+                return
+            command="watch-auto"
         if command=="watch" and not messagebox.askokcancel("确认监听","仅监听自己信任的群。问卷打开后会填写你已保存的资料。请勿重复启动。\n要停止，请在新出现的窗口按 Ctrl+C。"):
             return
         subprocess.Popen([sys.executable,"-B",__file__,"--run",command],cwd=ROOT,
@@ -154,10 +171,11 @@ def main():
 
 
 if __name__=="__main__":
-    if sys.argv[1:2]==["--run"] and sys.argv[2:] in (["check"],["watch"]):
+    if sys.argv[1:2]==["--run"] and sys.argv[2:] in (["check"],["watch"],["watch-auto"]):
         command=sys.argv[2]
         try:
-            status=subprocess.call([sys.executable,"-B","src/main.py",command],cwd=ROOT)
+            args=["watch","--direct"] if command=="watch-auto" else [command]
+            status=subprocess.call([sys.executable,"-B","src/main.py",*args],cwd=ROOT)
             print("\n运行结束。" if status==0 else "\n有项目未通过，请查看上面的提示和使用说明。")
             input("按回车关闭这个窗口。")
         except KeyboardInterrupt:

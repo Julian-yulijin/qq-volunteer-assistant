@@ -7,6 +7,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
+import features
 import fill_js
 import qqdocs_js
 from cdp import Browser, CDPError
@@ -185,9 +186,16 @@ def appearance_requirement(label):
     return bool(re.fullmatch(r"\d*(?:您|你)?是否符合活动要求不得染非主流发色穿着正式得体言行文明有素", text))
 
 
-def build_plan(questions: list, rules: list, avail: dict | None = None):
+def build_plan(questions: list, rules: list, avail: dict | None = None, extensions=(), strict=False):
     plan, unresolved = [], []
     for q in questions:
+        custom=features.question(extensions,dict(q,availability=avail or {}))
+        if custom is not None:
+            if custom:
+                plan.extend(custom)
+            else:
+                unresolved.append({"i":q["i"],"label":q["label"],"why":"自定义规则要求核对或无法唯一匹配"})
+            continue
         if (avail or {}).get("appearance") and appearance_requirement(q["label"]):
             yes = [o for o in q["options"] if o.strip() == "能"]
             if len(yes) == 1:
@@ -199,6 +207,8 @@ def build_plan(questions: list, rules: list, avail: dict | None = None):
             continue
         rule = match_rule(q["label"], rules)
         kind = (rule or {}).get("type", "")
+        if strict and rule is not None and not any(features.label(q["label"])==features.label(k) for k in rule.get("match",[])):
+            rule=None
         if rule is None:
             if q.get("required"):
                 unresolved.append({"i": q["i"], "label": q["label"], "why": "无匹配规则"})
@@ -216,10 +226,15 @@ def build_plan(questions: list, rules: list, avail: dict | None = None):
             v = rule.get("value", "")
             nv = norm(v)
             exact = [o for o in opts if norm(o) == nv]
+            if strict and (len(exact)!=1 or features.compact(exact[0])!=features.compact(v)):
+                unresolved.append({"i":q["i"],"label":q["label"],"why":"选项未精确匹配"})
+                continue
             if exact:
                 hit = exact[0]
             else:
                 cands = [o for o in opts if nv and (nv in norm(o) or norm(o) in nv)]
+                if strict:
+                    cands=[]
                 if len(cands) > 1:
                     # 有几个选项都像，绝不猜
                     unresolved.append({
@@ -278,7 +293,9 @@ def _fill_qqdocs_real(browser, questions, plan):
                     # 没出现编辑框，可能坐标偏了，再点一次
                     c = _coords_of(browser, i, ".form-simple-main") or c
                     browser.click_xy(c[0], c[1])
-                    browser.wait_for(ready_js, timeout=1.5, interval=0.02)
+                    if not browser.wait_for(ready_js, timeout=1.5, interval=0.02):
+                        missed.append(f"{i}:no-focus")
+                        continue
                 browser.insert_text(item["value"])
                 time.sleep(0.05)
                 browser.press("Tab", 9)
@@ -291,18 +308,16 @@ def _fill_qqdocs_real(browser, questions, plan):
                        "var os=q.querySelectorAll('.form-choice-option-text-content');"
                        "if(!os.length) os=q.querySelectorAll('label');"
                        "for(var k=0;k<os.length;k++){"
-                       "if((os[k].innerText||'').replace(/\\s/g,'')==='%s'){os[k].click();return 1;}}"
-                       "return 0;})()" % (i, nv))
+                       "if((os[k].innerText||'').replace(/\\s/g,'')===%s){os[k].click();return 1;}}"
+                       "return 0;})()" % (i, json.dumps(nv)))
                 selected = ("(function(){var q=document.querySelectorAll('.question')[%d];"
                             "return !!(q && q.querySelector('.selected,[aria-checked=true],.checked'));})()"
                             % i)
                 browser.eval(sel)
                 time.sleep(0.1)
                 if not browser.eval(selected):
-                    c = _coords_of(browser, i, ".form-choice-option-text-content")
-                    if c:
-                        browser.click_xy(c[0], c[1])       # 元素点击不行就用真实鼠标
-                        time.sleep(0.12)
+                    # 找不到正确选项时交给本人，不点默认第一项。
+                    time.sleep(0.12)
                 if not browser.eval(selected):
                     missed.append(f"{i}:choice")
                     continue
@@ -316,7 +331,7 @@ def _fill_qqdocs_real(browser, questions, plan):
 
 def fill_form(browser: Browser, url: str, rules: list, avail: dict | None,
               submit: bool = False, dry_run: bool = False,
-              question_timeout: float = 8.0, platform: str = "auto") -> FillResult:
+              question_timeout: float = 8.0, platform: str = "auto", extensions=(), strict=False, direct_token=None) -> FillResult:
     t = {}
     res = FillResult(status="failed", url=url)
     if platform == "auto":
@@ -354,11 +369,16 @@ def fill_form(browser: Browser, url: str, rules: list, avail: dict | None,
     if not safe and not (origin.hostname=="127.0.0.1" and actual.netloc==origin.netloc and dry_run):
         res.message = "跳转到了未支持的域名，已停止填写"
         return res
+    if direct_token:
+        if actual.scheme!="https" or features.identity(url)!=features.identity(actual.geturl()):
+            res.message="活动链接发生变化，已停止直接填写"
+            return res
+        browser.eval("window.__volunteerDirect="+json.dumps(direct_token))
     questions = json.loads(browser.eval(js.DESCRIBE_JS))
     t["describe"] = round((time.perf_counter() - t0) * 1000, 1)
     res.questions = questions
 
-    plan, unresolved = build_plan(questions, rules, avail)
+    plan, unresolved = build_plan(questions, rules, avail, extensions, strict)
     res.plan, res.unresolved = plan, unresolved
     if unresolved and not plan:
         res.status = "needs-choice"

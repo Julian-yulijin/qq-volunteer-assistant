@@ -38,6 +38,7 @@ DESCRIBE_JS = r"""
       options:opts,
       required:(f.getAttribute('req')==='1'),
       textInput: !!(ta||ti),
+      multi: !!f.querySelector('.ui-checkbox'),
       hasSelect: !!sel
     });
   }

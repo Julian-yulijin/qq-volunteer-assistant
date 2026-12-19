@@ -25,6 +25,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
+import direct
+import features
 import filler  # noqa: E402
 import hotkey  # noqa: E402
 import msgparse  # noqa: E402
@@ -84,7 +86,7 @@ def cmd_check(cfg: dict) -> int:
             print("[FAIL] 当前会话不是主群，请在 QQ 中打开设置第一行的群")
             ok = False
         if cfg.get("notify",{}).get("enabled") and not w.chat_preview("我的手机"):
-            print("[FAIL] 找不到“我的手机”，请取消勾选通知或先在 QQ 中显示此会话")
+            print("[FAIL] 找不到“我的手机”，请改用仅预填或先在 QQ 中显示此会话")
             ok = False
         msgs = w.last_messages(2)
         if msgs and any(len(m.strip(" |")) > 5 for m in msgs):
@@ -137,7 +139,7 @@ def cmd_fill(cfg: dict, url: str, submit: bool) -> int:
     b = ensure_browser(cfg)
     try:
         res = fill_form(b, url, cfg["form"]["rules"], cfg.get("availability"),
-                        submit=submit, dry_run=not submit)
+                        submit=False, dry_run=True, extensions=cfg.get("features",[]))
         print(json.dumps(res.to_dict(), ensure_ascii=False, indent=2))
         show_result({}, res, url)
         popup.wait_last(600)          # 命令行模式：等你关掉弹窗再退出
@@ -169,14 +171,16 @@ def show_result(fields: dict, res, url: str, hotkey=None):
     elif res.status == "needs-choice":
         hint = "其余已填好；带「待你选」的请在浏览器里选完，再点提交。"
     elif res.status == "submitted":
-        hint = "已自动提交。"
+        hint = "已自动提交，请核对报名记录。"
+    elif res.status in ("manual","unconfirmed"):
+        hint, urgent = res.message, True
     else:
         hint = "已填好，页面没有关闭。请核对信息和时间，按当前模式提示确认。"
     if hotkey:
         hint += f" 核对后按 {hotkey} 提交，手机通知失败时也可使用。"
     print(f"[弹窗请求] {res.status} {hint}")
     return popup.show("志愿报名助手 · " + {"not-open": "没抢到", "failed": "出错",
-                                "needs-choice": "等你选", "submitted": "已提交"}.get(
+                                "needs-choice": "等你选", "submitted": "已提交", "manual":"请本人处理","unconfirmed":"结果待核对"}.get(
                                    res.status, "已填好待人确认"),
                head, body, hint=hint, urgent=urgent)
 
@@ -406,7 +410,7 @@ def startup_check(w, browser, cfg: dict) -> list[str]:
         if w.group_name not in w.current_chat():
             bad.append(f"当前会话不是主群（现在在：{w.current_chat() or '未知'}）")
         if not w.last_messages(1):
-            bad.append("读不到群消息（QQ 不是可访问性模式？用 start-qq.ps1 重启）")
+            bad.append("读不到群消息（QQ 不是可访问性模式？退出后从助手点「启动 QQ」）")
     try:
         browser.eval("1+1")
         if cfg.get("require_docs_login") and not browser.docs_login_ok():
@@ -464,6 +468,9 @@ def browser_watchdog(browser, stop_event, w=None, cfg=None) -> None:
 
 
 def cmd_watch(cfg: dict, submit: bool, once: bool, take_existing: bool = False) -> int:
+    rules=features.validate(cfg.get("features",[]))
+    direct_mode=submit and features.mode(cfg)=="auto" and not take_existing
+    attempted=set()
     q = cfg.get("qq", {})
     interval = max(0.03, int(q.get("poll_interval_ms", 80)) / 1000.0)
     scan = max(1, int(q.get("scan_messages", 4)))
@@ -477,7 +484,7 @@ def cmd_watch(cfg: dict, submit: bool, once: bool, take_existing: bool = False) 
     import threading as _th
     _stop = _th.Event()
     _th.Thread(target=browser_watchdog, args=(b, _stop, w, cfg), daemon=True).start()
-    confirm_enabled = bool(cfg.get("notify", {}).get("enabled"))
+    confirm_enabled = features.mode(cfg)=="confirm"
     hk_ev = None
     if confirm_enabled:
         hk_ev, hk_state = hotkey.start(cfg.get("notify", {}).get("hotkey", "F8"))
@@ -487,8 +494,10 @@ def cmd_watch(cfg: dict, submit: bool, once: bool, take_existing: bool = False) 
         else:
             hk_ev = None
             print(f"[快捷键] {hk_state['name']} 注册失败（可能被别的程序占了），只能用手机回 1")
+    elif direct_mode:
+        print("[直接提交] 本次监听将尝试直接报名，无法核实时请在电脑核对。")
     else:
-        print("确认已关闭，只填表，不发送通知或提交。")
+        print("仅预填，不发送手机通知或提交。")
     try:
         if not w.ensure_chat():
             print(f"[WARN] 当前不是目标群，也自动切不过去：{w.current_chat()}")
@@ -499,7 +508,7 @@ def cmd_watch(cfg: dict, submit: bool, once: bool, take_existing: bool = False) 
                 print("   - " + x)
             popup.show("志愿报名助手 · 开工自检没通过", ["下面这些问题会导致漏抢："] + bad,
                        [], hint="修好再挂着跑，否则这一轮等于白盯。", urgent=True)
-            if once:
+            if once or direct_mode:
                 return 5
         else:
             print("[开工自检] QQ 可读、主群/副群/回执会话都在、浏览器就绪")
@@ -528,6 +537,18 @@ def cmd_watch(cfg: dict, submit: bool, once: bool, take_existing: bool = False) 
                 dt = (time.perf_counter() - t_poll) * 1000
                 print(f"[{time.strftime('%H:%M:%S')}] 抓到链接（{dt:.0f}ms）")
                 fields = msgparse.parse_message(getattr(w, "last_text", "") or "")
+                action=features.activity(rules,dict(text=w.last_text,fields=fields,
+                    group=w.inbox.current.get("group",0),platform=platform_of(url)))
+                if action in ("skip","alert"):
+                    w.inbox.finish("规则跳过" if action=="skip" else "规则仅提醒")
+                    if action=="alert":
+                        popup.show("志愿报名助手 · 仅提醒",msgparse.summary_lines(fields),
+                                   [url],hint="按个人规则未打开网页，请手动处理。",urgent=True)
+                    features.report(rules,action,fields)
+                    if once:return 0
+                    continue
+                phone=confirm_enabled and action!="review"
+                auto=direct_mode and action!="review"
                 ok_time, why = judge_time(fields, cfg)
                 print(f"           活动时间：{fields.get('time') or '（消息里没有）'} -> {why}")
                 if not ok_time:
@@ -544,7 +565,7 @@ def cmd_watch(cfg: dict, submit: bool, once: bool, take_existing: bool = False) 
                 if plat not in ("wjx", "qqdocs"):
                     w.inbox.finish("平台不支持自动填表")
                     print(f"           不认识的表单平台（{plat}），只通知不自动填")
-                    if confirm_enabled:
+                    if phone:
                         notify_manual(w, cfg, fields, url, "不是问卷星/腾讯文档表单，我没法自动填")
                     if once:
                         return 4
@@ -565,17 +586,18 @@ def cmd_watch(cfg: dict, submit: bool, once: bool, take_existing: bool = False) 
                                     raise CDPError("浏览器重开失败")
                                 b.ensure_visible()
                             try:
+                                token=secrets.token_hex(16) if auto else None
                                 res = fill_form(b, url, cfg["form"]["rules"],
-                                                cfg.get("availability"),
-                                                submit=submit, dry_run=not submit)
-                                if confirm_enabled and res.status in ("ok", "needs-choice"):
+                                                cfg.get("availability"),submit=False,dry_run=True,
+                                                extensions=rules,strict=auto,direct_token=token)
+                                if phone and res.status in ("ok", "needs-choice"):
                                     res.review_target = b.target_id
                                     res.review_url = b.eval("location.href")
                                     res.review_id = secrets.token_hex(16)
                                     if b.eval("window.__volunteerReviewId=" + json.dumps(res.review_id)) != res.review_id:
                                         raise CDPError("表单校验未就绪")
                             finally:
-                                if confirm_enabled:
+                                if phone:
                                     b.minimize_window()
                         break
                     except Exception as e:
@@ -592,19 +614,28 @@ def cmd_watch(cfg: dict, submit: bool, once: bool, take_existing: bool = False) 
                         time.sleep(0.4)
                 if res is None:
                     continue
+                if auto:
+                    with BROWSER_LOCK:
+                        direct.attempt(b,res,fields,cfg.get("availability",{}),token,attempted)
+                    if res.status=="submitted":
+                        w.inbox.finish("确认提交成功",url)
+                if not phone or res.status not in ("ok","needs-choice"):
+                    features.report(rules,res.status,fields)
                 total = (time.perf_counter() - t0) * 1000
                 w.inbox.finish("填表结果:" + res.status)
                 print(f"耗时：轮询 {dt:.0f}ms + 处理 {total:.0f}ms")
-                if res.status not in ("ok", "needs-choice") or not confirm_enabled:
+                if res.status not in ("ok", "needs-choice") or not phone:
                     show_result(fields, res, url)
                     w.back_to_group()
                 if res.status in ("ok", "needs-choice"):
-                    if cfg.get("notify", {}).get("enabled"):
+                    if phone:
                         try:
                             with BROWSER_LOCK:
                                 out = wait_phone_confirm(w, b, cfg, fields, res, url, hk=hk_ev)
                         except Exception as exc:
                             out = {"ok": False, "msg": "确认异常，请手动核对：" + type(exc).__name__}
+                        features.report(rules,"cancelled" if out.get("cancelled") else
+                                        "submitted" if out["ok"] else "unconfirmed",fields)
                         if out.get("cancelled"):
                             w.inbox.finish("已退出表单" if out["left"] else "原页面不可确认，保留当前页")
                             if once:
@@ -621,9 +652,7 @@ def cmd_watch(cfg: dict, submit: bool, once: bool, take_existing: bool = False) 
                                    [], [out["msg"]],
                                    hint=out["msg"], urgent=not out["ok"])
                     else:
-                        print("[警告] 没开手机确认通道，不会提交；页面保持填好状态")
-                        popup.show("志愿报名助手 · 已填好（未提交）", [], [],
-                                   hint="未配置手机确认，脚本不会替你提交。", urgent=True)
+                        print("[手动] 请在网页上核对后提交。")
                 if once:
                     return 0 if res.status in ("ok", "submitted", "needs-choice") else 2
             time.sleep(interval)
@@ -639,7 +668,7 @@ def cmd_selftest() -> int:
     if not os.path.isfile(os.path.join(ROOT,"tests","test_public.py")):
         print("开发测试仅包含在 GitHub 源码仓库中。普通使用请打开 START.cmd。")
         return 2
-    for script in ("test_public.py", "test_confirm.py", "test_inbox.py", "test_fill.py"):
+    for script in ("test_features.py","test_public.py", "test_confirm.py", "test_inbox.py", "test_fill.py"):
         status = subprocess.call([sys.executable, "-B", os.path.join(ROOT, "tests", script)])
         if status:
             return status
@@ -657,6 +686,7 @@ def main(argv=None) -> int:
         sp.add_argument("url")
 
     sp = sub.add_parser("watch")
+    sp.add_argument("--direct", action="store_true", help="本次允许直接提交，需要设置页同时选择直接提交")
     sp.add_argument("--submit", action="store_true", help="已废弃，监听时忽略")
     sp.add_argument("--dry-run", action="store_true", help="只填表，禁用消息通知与快捷键提交")
     sp.add_argument("--once", action="store_true")
@@ -670,7 +700,16 @@ def main(argv=None) -> int:
 
     if a.cmd == "selftest":
         return cmd_selftest()
-    cfg = load_config(a.config)
+    cfg = dict(load_config(a.config))
+    try:
+        features.validate(cfg.get("features",[]))
+        selected=features.mode(cfg)
+    except ValueError as error:
+        p.error(str(error))
+    if a.cmd=="watch" and (a.dry_run or a.take_existing or (selected=="auto" and not a.direct)):
+        selected="manual"
+    cfg["form"]={**cfg.get("form",{}),"mode":selected}
+    cfg["notify"]={**cfg.get("notify",{}),"enabled":selected=="confirm"}
     if a.cmd in ("fill","learn") and platform_of(a.url)=="other":
         p.error("仅支持 HTTPS 问卷星或腾讯文档表单链接")
     if a.cmd == "watch" and not cfg.get("qq",{}).get("group_name","").strip():
@@ -703,9 +742,9 @@ def main(argv=None) -> int:
         if a.dry_run:
             cfg = {**cfg, "notify": {**cfg.get("notify", {}), "enabled": False}}
         if a.submit:
-            print("[警告] watch 忽略 --submit，不自动提交")
+            print("[警告] watch 忽略旧参数 --submit，按报名方式与 --direct 参数执行")
         try:
-            return cmd_watch(cfg, submit=False, once=a.once, take_existing=a.take_existing)
+            return cmd_watch(cfg, submit=selected=="auto", once=a.once, take_existing=a.take_existing)
         finally:
             lock.close()
     return 1

@@ -34,7 +34,7 @@ DESCRIBE_JS = r"""
       type: opts.length? 'choice' : (ta? 'text' : 'unknown'),
       options: opts,
       required: !!(q.querySelector('.required-span, .required')) || /\\*/.test((q.innerText||'').slice(0,20)),
-      textInput: !!(ta && !ta.disabled),
+      textInput: !!((ta && !ta.disabled) || (!opts.length && c && c.querySelector(".form-simple-main"))),
       disabled: !!(ta && ta.disabled)
     });
   }

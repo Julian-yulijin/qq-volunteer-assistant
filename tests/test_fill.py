@@ -238,6 +238,12 @@ def main() -> int:
         check("腾讯文档：单选已选中", bool(b.eval(
             "document.querySelector('#q4 .form-choice-option-text-content').classList.contains('selected')")))
 
+        import direct
+        assert b.eval("location.hostname")=="127.0.0.1"
+        b.eval("window.__volunteerDirect='mock';window.clicked=0;document.querySelector('#submitBtn').onclick=()=>window.clicked++")
+        script=direct.script_for(rq,'mock',b.eval("location.href"))
+        check("腾讯文档直接模式本地按钮只点一次",json.loads(b.eval(script))["ok"] and not json.loads(b.eval(script))["ok"] and b.eval("clicked")==1)
+
         rq2 = filler.fill_form(b, qurl, [r for r in qrules if "学院" not in r["match"]],
                                None, submit=False, dry_run=True, platform="qqdocs")
         check("腾讯文档：缺规则时停下", rq2.status == "needs-choice", rq2.status)
@@ -284,6 +290,19 @@ def main() -> int:
         local_page('<label><input type="checkbox" disabled>确认提交</label>'+end)
         check("不可用方框不提交",not json.loads(b.eval(fill_js.SUBMIT_JS))["ok"] and b.eval("testClicks")==0)
 
+        local_page('<div id="divQuestion"><div class="field" req="1"><div class="field-label">岗位</div>'+
+                   ''.join('<div class="ui-checkbox"><input type="checkbox"><span class="label">'+x+'</span></div>' for x in ("签到","摄影","翻译"))+'</div></div>'+end)
+        questions=json.loads(b.eval(fill_js.DESCRIBE_JS))
+        plan,missing=filler.build_plan(questions,[],extensions=[dict(id="multi",enabled=True,args=["岗位","签到|摄影"])])
+        b.eval(fill_js.APPLY_JS_TEMPLATE.replace("__PLAN__",json.dumps(plan)))
+        check("自定义多选",not missing and b.eval("document.querySelectorAll('input:checked').length")==2)
+        rs=filler.FillResult("ok",questions=questions,plan=plan)
+        script=direct.script_for(rs,"mock",b.eval("location.href"))
+        check("非原页面不提交",not json.loads(b.eval(script))["ok"])
+        b.eval("window.__volunteerDirect='mock';document.querySelector('input').checked=false")
+        check("答案改变不提交",not json.loads(b.eval(script))["ok"] and b.eval("testClicks")==0)
+        b.eval("document.querySelector('input').checked=true")
+        check("问卷星直接模式本地按钮只点一次",json.loads(b.eval(script))["ok"] and not json.loads(b.eval(script))["ok"] and b.eval("testClicks")==1)
         import main as app
         from types import SimpleNamespace
         review = SimpleNamespace(review_id="local-only", review_url=b.eval("location.href"), review_target=b.target_id)
