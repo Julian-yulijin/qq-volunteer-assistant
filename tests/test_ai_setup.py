@@ -11,6 +11,14 @@ class Drafts(unittest.TestCase):
     def read(self,obj):
         return parse(json.dumps(obj) if isinstance(obj,dict) else obj,l.DAYS,l.FIELDS,l.ranges,[])[0]
 
+    def test_agent_input(self):
+        sample=dict(version=1,mode="auto",week={"周六":"13:00-18:00"})
+        data,info=l.agent_input(json.dumps(sample,ensure_ascii=False).encode("utf-8-sig"))
+        self.assertIn("仅预填",info)
+        self.assertEqual(data["week"],sample["week"])
+        for raw in (b"{}",b" "*256001,b"invalid",b"\xff"):
+            with self.assertRaises(ValueError):l.agent_input(raw)
+
     def test_prompt(self):
         example=next(x for x in (root/"AI一键配置提示词.txt").read_text(encoding="utf8").splitlines() if x.startswith("{"))
         self.assertFalse(self.read(example)["rules"][0]["enabled"])

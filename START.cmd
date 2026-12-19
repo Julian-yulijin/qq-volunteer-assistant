@@ -23,6 +23,7 @@ echo [2/2] 首次启动需要联网安装依赖，使用当前文件夹的独立
 "%VENV%" -m pip install --disable-pip-version-check --only-binary=:all: -r requirements.txt
 if errorlevel 1 goto failed
 :app
+if /i "%~1"=="--prepare" exit /b 0
 "%VENV%" -B launcher.py %*
 if errorlevel 1 goto failed
 exit /b 0

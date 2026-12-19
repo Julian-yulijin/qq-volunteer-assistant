@@ -53,9 +53,15 @@ def build(old, groups, profile, week, travel, phone, appearance):
     return cfg
 
 
-def main():
+def agent_input(raw):
+    if len(raw)>256000:
+        raise ValueError("草稿太长")
+    return ai_setup.parse(raw.decode("utf-8-sig"),DAYS,FIELDS,ranges,[])
+
+
+def main(draft=None):
     win=tk.Tk()
-    win.title("QQ 志愿报名助手  ·  1.3.0")
+    win.title("QQ 志愿报名助手  ·  1.3.1")
     win.geometry("780x640")
     win.minsize(680,590)
     style=ttk.Style()
@@ -137,6 +143,7 @@ def main():
             temp.write_text(json.dumps(candidate,ensure_ascii=False,indent=2),encoding="utf8")
             temp.replace(SETTINGS)
             cfg=candidate
+            win.title("QQ 志愿报名助手  ·  1.3.1")
         except (ValueError,OSError) as exc:
             messagebox.showerror("未保存",str(exc))
             return False
@@ -169,6 +176,19 @@ def main():
     for label,action in [("启动 QQ",start_qq),("保存设置",save),
           ("环境检查",lambda:launch("check")),("开始监听",lambda:launch("watch")),("使用说明",lambda:os.startfile(ROOT/"使用说明.html"))]:
         ttk.Button(bar,text=label,width=9,command=action).pack(side="left",expand=True)
+    if draft is not None:
+        data,summary=draft
+        try:
+            features.validate(editor.items+data.get("rules",[]))
+        except ValueError as exc:
+            messagebox.showerror("未导入",str(exc),parent=win)
+            win.destroy()
+            return 2
+        if not messagebox.askyesno("Agent 配置预览",summary+"\n\n只填入窗口，核对后再保存。继续吗？",parent=win,default="no"):
+            win.destroy()
+            return 0
+        ai_setup.apply(data,groups,profile,week,travel,mode,editor,DAYS)
+        win.title("Agent 草稿 · 尚需核对五页设置并保存")
     if sys.argv[1:]==["--gui-smoke"]:
         win.after(600,win.destroy)
     win.mainloop()
@@ -186,4 +206,14 @@ if __name__=="__main__":
         except KeyboardInterrupt:
             status=0
         sys.exit(status)
+    if sys.argv[1:] in (["--agent-check"],["--agent-preview"]):
+        try:
+            draft=agent_input(sys.stdin.buffer.read(256001))
+        except (ValueError,RecursionError) as exc:
+            print("草稿未通过校验",type(exc).__name__)
+            sys.exit(2)
+        if sys.argv[1]=="--agent-check":
+            print("OK")
+            sys.exit(0)
+        sys.exit(main(draft))
     sys.exit(main())
