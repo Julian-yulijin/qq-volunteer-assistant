@@ -138,7 +138,8 @@ def pick_timeslot(options: list, avail: dict) -> str | None:
         if not parsed:
             continue
         start, end = parsed
-        if is_available(start, end, avail):
+        leave = start - timedelta(minutes=int(avail.get("travel_minutes", 0)))
+        if leave.date() == end.date() and is_available(leave, end, avail):
             scored.append((start, op))
     if not scored:
         return None
@@ -157,7 +158,7 @@ def judge_window(fields: dict, avail: dict | None) -> tuple[bool, str]:
         return False, f"活动已经结束了（{e:%m-%d %H:%M}），是旧消息，不处理"
     if not (avail.get("weekly") or avail.get("exclude_dates") or avail.get("allowed_dates")):
         return True, "空闲时间未配置（当前不限制）"
-    if is_available(s, e, avail):
+    if s.date() == e.date() and s < e and is_available(s, e, avail):
         return True, f"{s:%m-%d %H:%M}~{e:%m-%d %H:%M} 在你空闲范围内"
     return False, f"{s:%m-%d %H:%M}~{e:%m-%d %H:%M} 和你的课/安排冲突"
 

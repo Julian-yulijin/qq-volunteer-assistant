@@ -2,9 +2,9 @@
   "qq": {
     "group_name": "",
     "groups": [],
-    "poll_interval_ms": 120,
-    "scan_messages": 4,
-    "secondary_min_interval_s": 2
+    "poll_interval_ms": 60,
+    "scan_messages": 3,
+    "secondary_min_interval_s": 1
   },
   "link": {
     "pattern": "https://(?:(?:v|www)\\.wjx\\.cn/vm/[A-Za-z0-9_-]+\\.aspx|docs\\.qq\\.com/form/(?:page/)?[A-Za-z0-9_/-]+)(?:[?#][^\\s|、，。；）)】\\]\"'<>]*)?",

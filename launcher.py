@@ -17,9 +17,12 @@ FIELDS = {"姓名":["姓名"], "学号":["学号"], "手机号":["手机号码",
           "性别":["性别"], "政治面貌":["政治面貌"]}
 
 
+SLOT = {"match":["活动时间","时间段","服务时间","活动日期"],"type":"timeslot","value":""}
+
+
 def ranges(text):
     result = []
-    for piece in text.replace("，",",").split(","):
+    for piece in text.translate(str.maketrans("，：～—–至",",:----")).split(","):
         if not piece.strip():
             continue
         pair = [x.strip() for x in piece.split("-")]
@@ -36,14 +39,21 @@ def build(old, groups, profile, week, travel, phone, appearance):
     if not travel.isdigit() or not 0<=int(travel)<=240:
         raise ValueError("路程请填 0 至 240 之间的整数分钟。")
     cfg = json.loads(json.dumps(old))
+    q=cfg["qq"]
+    if (q.get("poll_interval_ms"),q.get("scan_messages"),q.get("secondary_min_interval_s")) == (120,4,2):
+        q.update(poll_interval_ms=60,scan_messages=3,secondary_min_interval_s=1)
     cfg["qq"].update(group_name=names[0], groups=names)
     cfg["notify"].update(enabled=phone,chat_name="我的手机")
     cfg["availability"].update(travel_minutes=int(travel),appearance=appearance,
         weekly=[{"days":[i],"ranges":ranges(t)} for i,t in enumerate(week,1) if t.strip()])
-    known = [names for names in FIELDS.values()]
-    rules = [r for r in cfg["form"]["rules"] if r.get("match") not in known]
+    known = list(FIELDS.values())
+    rules = [r for r in cfg["form"]["rules"] if r.get("match") not in known and r != SLOT and not r.get("phone_alias")]
+    if cfg["availability"]["weekly"] and not any(r.get("type")=="timeslot" for r in rules):
+        rules.append(dict(SLOT))
     for key,value in profile.items():
         if value.strip():
+            if key == "手机号" and not any("联系方式" in r["match"] for r in rules):
+                rules.append({"phone_alias":True,"match":["联系方式"],"type":"text","value":value.strip()})
             rules.append({"match":FIELDS[key],"type":"choice" if key in ("学院","性别") else "text","value":value.strip()})
     cfg["form"]["rules"]=rules
     return cfg
@@ -51,7 +61,7 @@ def build(old, groups, profile, week, travel, phone, appearance):
 
 def main():
     win=tk.Tk()
-    win.title("QQ 志愿报名助手  ·  1.0.0")
+    win.title("QQ 志愿报名助手  ·  1.1.0")
     win.geometry("680x590")
     win.minsize(590,540)
     style=ttk.Style()
@@ -66,7 +76,9 @@ def main():
     layout=ttk.Frame(win,padding=14)
     layout.pack(fill="both",expand=True)
     ttk.Label(layout,text="QQ 志愿报名助手",font=("Microsoft YaHei UI",16,"bold")).pack(anchor="w")
-    ttk.Label(layout,text="填写群名 → 保存设置 → 启动 QQ 并打开主群 → 环境检查 → 开始监听").pack(anchor="w",pady=5)
+    preset = bool(cfg["qq"]["groups"])
+    hint = "核对群名" if preset else "填写群名"
+    ttk.Label(layout,text=hint+" → 设置空闲时间 → 保存设置 → 启动 QQ 并打开主群 → 环境检查 → 开始监听").pack(anchor="w",pady=5)
     tabs=ttk.Notebook(layout)
     tabs.pack(fill="both",expand=True)
     pages=[]
@@ -85,7 +97,7 @@ def main():
         field.insert(0,str(value))
         return field
     first,details,schedule,options=pages
-    line(first,"要监听的 QQ 群名，每行一个。第一行是主群。请只填写你信任的群。")
+    line(first,"已载入群名，请核对。第一行是主群。未加入的群请删掉对应行。" if preset else "填写 QQ 群名，每行一个。第一行是主群。请只填写你信任的群。")
     groups=tk.Text(first,height=4,width=35,font=("Microsoft YaHei UI",10))
     groups.pack(fill="x")
     groups.insert("1.0","\n".join(cfg["qq"]["groups"]))
@@ -103,6 +115,9 @@ def main():
         val=",".join("-".join(slot) for item in av["weekly"] if i in item["days"] for slot in item["ranges"])
         week.append(entry(schedule,day,val))
     travel=entry(schedule,"路程（分钟）",av["travel_minutes"])
+    line(schedule,"填好后，问卷会优先选能预留路程的最早空闲时段。七天全空时由你自己选。")
+    if preset:
+        tabs.select(schedule)
     phone=tk.BooleanVar(value=cfg["notify"]["enabled"])
     appearance=tk.BooleanVar(value=av.get("appearance",False))
     line(options,"默认只在电脑预填，由你在浏览器里手动提交。")
