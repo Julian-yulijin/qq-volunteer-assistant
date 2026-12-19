@@ -4,7 +4,7 @@
 
 如果你常在 QQ 群里等志愿活动报名，可以让助手帮你留意新消息。它会识别支持的报名链接，按你填写的时间表检查冲突，再把你保存的资料填到表里。**默认由你在浏览器里检查并亲自提交。**
 
-[下载 Windows 使用包](https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/latest/download/QQ-Volunteer-Assistant-Windows.zip) · [查看版本和校验值](https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/latest) · [反馈问题](https://github.com/Julian-yulijin/qq-volunteer-assistant/issues)
+[下载 Windows 使用包](https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/download/v1.0.0/QQ-Volunteer-Assistant-Windows.zip) · [查看版本和校验值](https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/tag/v1.0.0) · [反馈问题](https://github.com/Julian-yulijin/qq-volunteer-assistant/issues)
 
 > **第一次用？** 下载 ZIP，右键选“全部解压”，在解压后的文件夹里双击 **使用说明.html**。它和这份说明内容相同，断网也能看。打开 START.cmd 后，只需在第一栏填写群名就能开始使用。不需要 GitHub 账号、Git、编程软件或管理员命令。
 
