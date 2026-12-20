@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
+import consent
 import direct
 import features
 import filler  # noqa: E402
@@ -260,7 +261,9 @@ def wait_phone_confirm(w, browser, cfg: dict, fields: dict, res, url: str,
     chat = n.get("chat_name", "我的手机").strip()
     reminders = []
     marker = "确认编号 " + secrets.token_hex(5)
-    text = marker + " ｜ " + build_notify_text(fields, res, url)
+    consent_enabled=n.get("consent_on_one") is True
+    notice="回复1将同意本次报名隐私政策及信息收集授权 ｜ " if consent_enabled else ""
+    text = marker + " ｜ " + notice + build_notify_text(fields, res, url)
     def result(msg, ok=False):
         return {"ok": ok, "msg": msg, "pending": None}
 
@@ -314,8 +317,14 @@ def wait_phone_confirm(w, browser, cfg: dict, fields: dict, res, url: str,
                     browser.eval("window.__volunteerReviewId") != res.review_id
                 ):
                     return result("原表单已关闭、刷新或切换，未提交，请手动核对")
-                r = filler.submit_now(browser, getattr(res, "platform", "wjx"))
-                return result(r["message"], r["confirmed"])
+                platform=getattr(res,"platform","wjx")
+                if reply=="1" and consent_enabled:
+                    if not getattr(res,"review_id",None):
+                        return result("未核实原页面，未提交")
+                    r=consent.reply_submit(browser,platform,res)
+                else:
+                    r=filler.submit_now(browser,platform)
+                return dict(result(r["message"],r["confirmed"]),preserve=not r["confirmed"])
             time.sleep(0.25)
         return result("确认超时，脚本未提交")
     finally:
@@ -634,6 +643,14 @@ def cmd_watch(cfg: dict, submit: bool, once: bool, take_existing: bool = False) 
                                 out = wait_phone_confirm(w, b, cfg, fields, res, url, hk=hk_ev)
                         except Exception as exc:
                             out = {"ok": False, "msg": "确认异常，请手动核对：" + type(exc).__name__}
+                        if out.get("preserve"):
+                            try:
+                                with BROWSER_LOCK:
+                                    consent.preserve_tab(b)
+                                w.inbox.finish("已保留未确认问卷，后续使用新标签")
+                            except Exception:
+                                popup.show("请核对原问卷",[],[],hint="无法创建新标签，已停止监听。",urgent=True)
+                                return 2
                         features.report(rules,"cancelled" if out.get("cancelled") else
                                         "submitted" if out["ok"] else "unconfirmed",fields)
                         if out.get("cancelled"):
@@ -668,7 +685,7 @@ def cmd_selftest() -> int:
     if not os.path.isfile(os.path.join(ROOT,"tests","test_public.py")):
         print("开发测试仅包含在 GitHub 源码仓库中。普通使用请打开 START.cmd。")
         return 2
-    for script in ("test_ai_setup.py","test_features.py","test_public.py", "test_confirm.py", "test_inbox.py", "test_fill.py"):
+    for script in ("test_ai_setup.py","test_features.py","test_public.py", "test_confirm.py", "test_inbox.py", "test_fill.py","test_consent.py"):
         status = subprocess.call([sys.executable, "-B", os.path.join(ROOT, "tests", script)])
         if status:
             return status

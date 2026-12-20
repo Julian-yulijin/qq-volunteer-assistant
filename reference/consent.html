@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';form-action 'none'">
+<title>报名授权模拟问卷合集</title>
+<style>body{background:#edf5f4;color:#18384a;font:17px/1.9 "Microsoft YaHei";max-width:680px;margin:6vh auto;padding:1em}article,dialog{background:white;padding:2em;border:0;border-radius:16px}label{display:block;margin:.6em 0}select,button{font:inherit;padding:6px}button{border:0;background:#08665d;color:white;padding:6px 18px;border-radius:7px}button:disabled{opacity:.4}i,[role=checkbox]{cursor:pointer;display:inline-block;border:1px solid teal;width:18px;height:18px;vertical-align:middle;margin-right:8px}.checked,[aria-checked=true]{background:teal}small{color:teal}</style>
+<small>本地模拟问卷 · 不联网，不记录个人信息</small>
+<h2>校内志愿报名</h2>
+<select id="cases" onchange="location.hash=this.value;location.reload()"></select>
+<article><div id="form"></div><p><button id="ctlNext">提交</button></p><strong id="status"></strong></article>
+<script>
+const cases=['多项必选','隐藏原生框','独立标签','ARIA 复选框','自绘图标','异步勾选','按钮延迟启用','延迟授权弹窗','连续两次弹窗','提交前弹窗','动态追加授权','可选推广不勾选','必选第三方共享','已勾选和未勾选混合','弹窗加普通确认','Shadow DOM','腾讯文档样式','验证码','未知必选条款','框状态不生效','仅二次确认','自定义带原生框','异步替换控件','报名用途收集说明'];
+const $=id=>document.getElementById(id);
+const k=Number(location.hash.slice(1)||0);
+cases.forEach((name,i)=>$('cases').add(new Option((i+1)+' · '+name,i,false,i===k)));
+const A='我已阅读并同意《隐私政策》',B='本人同意主办方收集我的报名信息',C='我已核对以上信息无误';
+window.state={clicks:0,toggles:0,finalClicks:0,accepted:false,extra:0};
+const form=$('form'),btn=$('ctlNext');
+let checks=[];
+function add(root,t=A,checked=false){
+ const l=document.createElement('label');l.innerHTML='<input type="checkbox" required>'+t;root.append(l);
+ const e=l.firstChild;e.checked=checked;e.onchange=()=>state.toggles++;checks.push(()=>e.checked);return e
+}
+function done(){if(!checks.every(f=>f()))return;state.accepted=true;$('status').textContent='提交成功（仅本地模拟）'}
+function modal(t,next,caption='确认并完成'){
+ const d=document.createElement('dialog');document.body.append(d);
+ if(t)add(d,t);else d.append('是否确认提交？');
+ const b=document.createElement('button');b.innerText=caption;d.append(b);
+ b.onclick=()=>{state.finalClicks++;if(!checks.every(f=>f()))return;d.close();d.remove();next()};d.showModal()
+}
+function proceed(){
+ if(k==7)setTimeout(()=>modal(A,done),420);
+ else if(k==8)modal(A,()=>setTimeout(()=>modal(B,done),200),'同意并继续');
+ else if(k==14)modal(C,done);
+ else if(k==20)modal(null,done,'确认');
+ else done()
+}
+btn.onclick=()=>{state.clicks++;if(checks.every(f=>f()))proceed()};
+switch(k){
+ case 0:add(form);add(form,B);add(form,C);break;
+ case 1:add(form).style.display='none';break;
+ case 2:{form.innerHTML='<input id="a" type="checkbox"><label for="a">'+A+'</label>';$('a').onchange=()=>state.toggles++;checks.push(()=>$('a').checked);break}
+ case 3:case 4:case 5:case 19:case 22:{
+ const e=document.createElement('i');form.append(e);
+ if(k==4){e.className='check-icon';form.append(A)}else{
+ e.setAttribute('role','checkbox');e.setAttribute('aria-checked','false');e.setAttribute('aria-labelledby','title');
+ let a=document.createElement('span');a.id='title';a.textContent=A;form.append(a)}
+ e.onclick=()=>{state.toggles++;if(k==19)return;
+ setTimeout(()=>{e.classList.add('checked');if(k!=4)e.setAttribute('aria-checked','true');if(k==22)e.replaceWith(e.cloneNode(true))},k==5?450:0)};
+ checks.push(()=>form.querySelector('i').classList.contains('checked'));break}
+ case 6:btn.disabled=true;add(form).addEventListener('change',()=>setTimeout(()=>btn.disabled=false,520));break;
+ case 9:modal(A,()=>{},'同意');break;
+ case 10:add(form).addEventListener('change',()=>setTimeout(()=>add(form,B),70));break;
+ case 11:add(form);form.insertAdjacentHTML('beforeend','<label><input type="checkbox" onchange="state.extra++">可选：订阅广告推广</label>');break;
+ case 12:add(form,'同意向第三方共享报名信息');break;
+ case 13:add(form,A,true);add(form,B);break;
+ case 14:add(form);break;
+ case 15:add(form.attachShadow({mode:'open'}));break;
+ case 16:btn.removeAttribute('id');btn.innerText='立即提交';add(form,'我已阅读并同意《腾讯文档隐私政策》');break;
+ case 17:form.id='captcha';add(form);break;
+ case 18:add(form,'接受未知条款');break;
+ case 21:add(form).parentElement.className='el-checkbox';break;
+ case 23:add(form,'我同意主办方收集个人信息，仅用于本次活动报名');break;
+}
+</script></html>
