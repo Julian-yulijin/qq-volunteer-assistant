@@ -1,4 +1,4 @@
-"""Bounded, single-request consent workflow for phone reply 1 only."""
+"""Bounded, single-request consent workflow for phone reply 1 / hotkey confirm."""
 import json
 import time
 from urllib.parse import urlsplit
