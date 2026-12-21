@@ -111,6 +111,12 @@ STEP=r"""
  const b=primary[0];
  if(b.disabled||b.getAttribute('aria-disabled')==='true')return wait('提交按钮未启用');
  if(state.sent)return stop('本次已尝试提交，不重复点击');
+ if(g.wjx)try{
+   const mv={bubbles:true,cancelable:true,view:window};
+   b.dispatchEvent(new MouseEvent('mouseover',mv));
+   const f=document.querySelector('#divQuestion .field');
+   if(f)f.dispatchEvent(new MouseEvent('mouseover',mv));
+ }catch(e){}
  state.sent=true;b.click();
  return ret('sent');
 })(__ARGS__)

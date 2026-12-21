@@ -318,7 +318,7 @@ def wait_phone_confirm(w, browser, cfg: dict, fields: dict, res, url: str,
                 ):
                     return result("原表单已关闭、刷新或切换，未提交，请手动核对")
                 platform=getattr(res,"platform","wjx")
-                if reply=="1" and consent_enabled:
+                if consent_enabled:
                     if not getattr(res,"review_id",None):
                         return result("未核实原页面，未提交")
                     r=consent.reply_submit(browser,platform,res)

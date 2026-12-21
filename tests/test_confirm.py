@@ -98,6 +98,24 @@ class Confirmation(unittest.TestCase):
     def test_hotkey(self):
         self.simulate('', True, True)
 
+    def test_consent_hotkey(self):
+        self.cfg['notify']['consent_on_one'] = True
+        for reply, key in (('1', False), ('', True)):
+            with self.subTest(reply=reply, key=key):
+                self.w.last_messages.return_value = ['确认编号 abc', reply]
+                hk = Mock()
+                hk.is_set.return_value = key
+                res = SimpleNamespace(review_id='x', review_target='tab', review_url='local')
+                self.browser.target_id = 'tab'
+                self.browser.eval.side_effect = ['local', 'x']
+                with patch.object(main.secrets,'token_hex',return_value='abc'), \
+                     patch.object(main.consent,'reply_submit',return_value={'confirmed': True,'message':'ok'}) as consent_submit, \
+                     patch.object(main.filler,'submit_now') as submit:
+                    out = main.wait_phone_confirm(self.w, self.browser, self.cfg, {}, res, 'local', hk)
+                    self.assertTrue(out['ok'])
+                    consent_submit.assert_called_once()
+                    submit.assert_not_called()
+
     def test_timeout(self):
         self.cfg['notify']['timeout_s'] = 0
         self.simulate('1', False)

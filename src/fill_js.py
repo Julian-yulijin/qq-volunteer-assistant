@@ -167,6 +167,13 @@ SUBMIT_JS = r"""
   }
   if(!visible(b) || b.disabled || b.getAttribute('aria-disabled')==='true') return fail('提交按钮尚不可用，请手动核对');
   const txt=(b.innerText||b.value||'').trim();
+  // 问卷星用页面上的 mouseover 次数判断是否人工提交；脚本点击前先派发同样的悬停事件
+  try{
+    const mv={bubbles:true,cancelable:true,view:window};
+    b.dispatchEvent(new MouseEvent('mouseover',mv));
+    const f=document.querySelector('#divQuestion .field');
+    if(f) f.dispatchEvent(new MouseEvent('mouseover',mv));
+  }catch(e){}
   b.click();
   return JSON.stringify({ok:true,button:txt});
 })()
@@ -200,5 +207,20 @@ FAIL_JS = r"""
   var pats=[/已达到.{0,10}最大填写份数/,/不能再接受新的答卷/,/问卷已停止/,/已停止回收/,/问卷不存在/,/已关闭/];
   for(var i=0;i<pats.length;i++){ if(pats[i].test(t)) return pats[i].source; }
   return '';
+})()
+"""
+
+# 问卷星残留草稿弹窗「您之前已经回答了部分题目，是否继续上次回答？」：点「取消」按当前信息重填
+DISMISS_DRAFT_JS = r"""
+(function(){
+  var layers=[].slice.call(document.querySelectorAll('.layui-layer')).filter(function(e){
+    return e.getBoundingClientRect().width>0 && /继续上次回答/.test(e.innerText||'');
+  });
+  if(!layers.length) return 'none';
+  var btns=layers[0].querySelectorAll('a,button');
+  for(var i=0;i<btns.length;i++){
+    if(/^\s*取消\s*$/.test((btns[i].innerText||'').trim())){ btns[i].click(); return 'cancelled'; }
+  }
+  return 'no-btn';
 })()
 """

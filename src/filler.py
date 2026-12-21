@@ -374,6 +374,13 @@ def fill_form(browser: Browser, url: str, rules: list, avail: dict | None,
             res.message="活动链接发生变化，已停止直接填写"
             return res
         browser.eval("window.__volunteerDirect="+json.dumps(direct_token))
+    if platform == "wjx":
+        # 上次残留的草稿弹窗「是否继续上次回答」会挡住填写与提交，先点“取消”按当前信息重填
+        try:
+            if browser.eval(fill_js.DISMISS_DRAFT_JS, timeout=2.0) == "cancelled":
+                time.sleep(0.25)
+        except CDPError:
+            pass
     questions = json.loads(browser.eval(js.DESCRIBE_JS))
     t["describe"] = round((time.perf_counter() - t0) * 1000, 1)
     res.questions = questions

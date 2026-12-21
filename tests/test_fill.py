@@ -289,6 +289,16 @@ def main() -> int:
               b.eval("testClicks===0 && !document.querySelector('input').checked"))
         local_page('<label><input type="checkbox" disabled>确认提交</label>'+end)
         check("不可用方框不提交",not json.loads(b.eval(fill_js.SUBMIT_JS))["ok"] and b.eval("testClicks")==0)
+        local_page('<div id="divQuestion"><div class="field" req="1"><input type="text"></div></div>'+end)
+        b.eval("window.hover=0;document.querySelector('#ctlNext').addEventListener('mouseover',()=>window.hover++);"
+               "document.querySelector('#divQuestion .field').addEventListener('mouseover',()=>window.hover++)")
+        check("提交前派发悬停事件",json.loads(b.eval(fill_js.SUBMIT_JS))["ok"] and b.eval("window.hover")==2 and b.eval("testClicks")==1)
+        local_page('<div id="divQuestion"><div class="field" req="1"><input type="text"></div></div>'
+                   '<div class="layui-layer" id="draftLayer"><div class="layui-layer-content">您之前已经回答了部分题目，是否继续上次回答？</div>'
+                   '<a class="layui-layer-btn1" id="draftCancel">取消</a><a class="layui-layer-btn0">确认</a></div>'+end)
+        b.eval("window.canceled=0;document.querySelector('#draftCancel').onclick=()=>{window.canceled++;document.querySelector('#draftLayer').style.display='none'}")
+        check("草稿弹窗点取消",b.eval(fill_js.DISMISS_DRAFT_JS)=="cancelled" and b.eval("window.canceled")==1)
+        check("没有草稿弹窗时不动",b.eval(fill_js.DISMISS_DRAFT_JS)=="none")
 
         local_page('<div id="divQuestion"><div class="field" req="1"><div class="field-label">岗位</div>'+
                    ''.join('<div class="ui-checkbox"><input type="checkbox"><span class="label">'+x+'</span></div>' for x in ("签到","摄影","翻译"))+'</div></div>'+end)

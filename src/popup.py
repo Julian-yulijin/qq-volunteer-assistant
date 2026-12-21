@@ -4,7 +4,9 @@
 """
 from __future__ import annotations
 
+import atexit
 import ctypes
+import gc
 import threading
 
 from ctypes import wintypes
@@ -52,6 +54,82 @@ def _focus_form_window() -> bool:
         return False
 
 
+def _run_dialog(title: str, head: list[str], body: list[str] | None,
+                hint: str, urgent: bool, dismissed: threading.Event) -> None:
+    """在弹窗线程里创建并销毁 Tk 窗口；返回时所有 Tk 对象都只由本线程持有。"""
+    import tkinter as tk
+    if dismissed.is_set():
+        return
+    root = tk.Tk()
+    try:
+        root.title(title)
+        root.attributes("-topmost", True)
+        root.resizable(False, False)
+        try:
+            root.configure(bg="#fffbe6" if urgent else "#f7f7f7")
+        except Exception:
+            pass
+
+        pad = {"padx": 16, "pady": 4, "anchor": "w"}
+        for line in head:
+            big = line.startswith("时间")
+            tk.Label(root, text=line, font=("Microsoft YaHei UI", 15 if big else 12,
+                                            "bold" if big else "normal"),
+                     fg="#c0392b" if big else "#222", justify="left").pack(**pad)
+        if body:
+            tk.Frame(root, height=1, bg="#ddd").pack(fill="x", padx=16, pady=6)
+            for line in body:
+                tk.Label(root, text=line, font=("Microsoft YaHei UI", 10),
+                         fg="#444", justify="left").pack(padx=16, anchor="w")
+        if hint:
+            tk.Label(root, text=hint, font=("Microsoft YaHei UI", 11, "bold"),
+                     fg="#1a7f37", justify="left", wraplength=440).pack(padx=16, pady=(10, 4))
+
+        bar = tk.Frame(root)
+        bar.pack(fill="x", pady=10)
+
+        def go():
+            _focus_form_window()
+            root.destroy()
+
+        def close():
+            root.destroy()
+
+        tk.Button(bar, text="切到浏览器（自己点提交）", command=go, width=26, height=2,
+                  font=("Microsoft YaHei UI", 10)).pack(side="left", padx=(16, 6))
+        tk.Button(bar, text="知道了", command=close, width=10, height=2).pack(side="left")
+        root.bind("<Escape>", lambda e: close())
+        # 放右下角，不盖住浏览器中间
+        root.update_idletasks()
+        w, h = root.winfo_width(), root.winfo_height()
+        sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+        root.geometry(f"+{max(0,sw-w-40)}+{max(0,sh-h-90)}")
+        root.deiconify()
+        root.update_idletasks()
+        hwnd = ctypes.windll.user32.GetAncestor(root.winfo_id(), 2)
+        ctypes.windll.user32.ShowWindow(hwnd, 4)
+        root.update()
+        if not ctypes.windll.user32.IsWindowVisible(hwnd):
+            raise RuntimeError("window hidden")
+        print("[弹窗] 已显示", title, flush=True)
+        ctypes.windll.user32.MessageBeep(0x40)
+        root.attributes("-topmost", True)
+
+        def check_dismissed():
+            if dismissed.is_set():
+                root.destroy()
+            else:
+                root.after(80, check_dismissed)
+
+        root.after(80, check_dismissed)
+        root.mainloop()
+    finally:
+        try:
+            root.destroy()
+        except Exception:
+            pass
+
+
 def show(title: str, head: list[str], body: list[str] | None = None,
          hint: str = "", urgent: bool = False) -> threading.Thread:
     """非阻塞弹窗。失败就退回系统消息框。"""
@@ -59,88 +137,46 @@ def show(title: str, head: list[str], body: list[str] | None = None,
 
     def run():
         try:
-            import tkinter as tk
-            if dismissed.is_set():
-                return
-            root = tk.Tk()
-            root.title(title)
-            root.attributes("-topmost", True)
-            root.resizable(False, False)
-            try:
-                root.configure(bg="#fffbe6" if urgent else "#f7f7f7")
-            except Exception:
-                pass
-
-            pad = {"padx": 16, "pady": 4, "anchor": "w"}
-            for line in head:
-                big = line.startswith("时间")
-                tk.Label(root, text=line, font=("Microsoft YaHei UI", 15 if big else 12,
-                                                "bold" if big else "normal"),
-                         fg="#c0392b" if big else "#222", justify="left").pack(**pad)
-            if body:
-                tk.Frame(root, height=1, bg="#ddd").pack(fill="x", padx=16, pady=6)
-                for line in body:
-                    tk.Label(root, text=line, font=("Microsoft YaHei UI", 10),
-                             fg="#444", justify="left").pack(padx=16, anchor="w")
-            if hint:
-                tk.Label(root, text=hint, font=("Microsoft YaHei UI", 11, "bold"),
-                         fg="#1a7f37", justify="left", wraplength=440).pack(padx=16, pady=(10, 4))
-
-            bar = tk.Frame(root)
-            bar.pack(fill="x", pady=10)
-
-            def go():
-                _focus_form_window()
-                root.destroy()
-
-            def close():
-                root.destroy()
-
-            tk.Button(bar, text="切到浏览器（自己点提交）", command=go, width=26, height=2,
-                      font=("Microsoft YaHei UI", 10)).pack(side="left", padx=(16, 6))
-            tk.Button(bar, text="知道了", command=close, width=10, height=2).pack(side="left")
-            root.bind("<Escape>", lambda e: close())
-            # 放右下角，不盖住浏览器中间
-            root.update_idletasks()
-            w, h = root.winfo_width(), root.winfo_height()
-            sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-            root.geometry(f"+{max(0,sw-w-40)}+{max(0,sh-h-90)}")
-            root.deiconify()
-            root.update_idletasks()
-            hwnd = ctypes.windll.user32.GetAncestor(root.winfo_id(), 2)
-            ctypes.windll.user32.ShowWindow(hwnd, 4)
-            root.update()
-            if not ctypes.windll.user32.IsWindowVisible(hwnd):
-                raise RuntimeError("window hidden")
-            print("[弹窗] 已显示", title, flush=True)
-            ctypes.windll.user32.MessageBeep(0x40)
-            root.attributes("-topmost", True)
-            def check_dismissed():
-                if dismissed.is_set():
-                    root.destroy()
-                else:
-                    root.after(80, check_dismissed)
-            root.after(80, check_dismissed)
-            root.mainloop()
+            _run_dialog(title, head, body, hint, urgent, dismissed)
         except Exception as exc:
             print("[弹窗] 切换到系统提醒", type(exc).__name__, flush=True)
-            try:
-                root.destroy()
-            except Exception:
-                pass
-            if dismissed.is_set():
-                return
-            ctypes.windll.user32.MessageBoxW(None, "\n".join(head + (body or []) + [hint]),
-                                            title, 0x40 | 0x40000 | 0x10000)
+            if not dismissed.is_set():
+                ctypes.windll.user32.MessageBoxW(None, "\n".join(head + (body or []) + [hint]),
+                                                title, 0x40 | 0x40000 | 0x10000)
+        finally:
+            # Tk 对象被闭包循环引用，必须在创建它的线程里回收，否则主线程退出时
+            # Tcl_AsyncDelete 会以 -2147483645 崩溃。
+            gc.collect()
 
     th = threading.Thread(target=run, daemon=True)
     th.dismissed = dismissed
     _LAST["t"] = th
+    _ALL[:] = [x for x in _ALL if x.is_alive()]
+    _ALL.append(th)
     th.start()
     return th
 
 
 _LAST: dict = {}
+_ALL: list = []
+
+
+def _shutdown() -> None:
+    """退出前让每个弹窗在自己的线程里销毁 Tk，避免 Tcl_AsyncDelete 崩溃。"""
+    for th in list(_ALL):
+        try:
+            th.dismissed.set()
+        except Exception:
+            pass
+    for th in list(_ALL):
+        try:
+            if th.is_alive():
+                th.join(timeout=1.5)
+        except Exception:
+            pass
+
+
+atexit.register(_shutdown)
 
 
 def dismiss(th):
