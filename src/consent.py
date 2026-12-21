@@ -19,7 +19,7 @@ STEP=r"""
  const scopes=[document];
  for(const node of document.querySelectorAll('*')) if(node.shadowRoot)scopes.push(node.shadowRoot);
  const find=(ss,sel)=>ss.flatMap(s=>Array.from(s.querySelectorAll(sel)));
- const modalSel='dialog[open],[role=dialog],[role=alertdialog],[aria-modal=true],.layui-layer,.weui-dialog,.van-dialog,.ant-modal,.el-dialog,.modal,.dialog,.popup,.wjx-dialog';
+ const modalSel='dialog[open],[role=dialog],[role=alertdialog],[aria-modal=true],.layui-layer,.weui-dialog,.van-dialog,.ant-modal,.el-dialog,.dui-modal,.modal,.dialog,.popup,.wjx-dialog';
  const modals=find(scopes,modalSel).filter(show);
  const current=modals.filter(e=>!modals.some(x=>x!==e&&e.contains(x)));
  if(current.length>1)return stop('存在多个弹窗');
@@ -94,7 +94,7 @@ STEP=r"""
  if(modal){
    const content=norm(modal.innerText);
    const agreement=g.wjx && /^(?:提示)?[×x]?(?:请阅读并同意问卷星)《填答者协议》和《隐私条款》[。！]?(?:取消同意并继续|同意并继续取消)$/.test(content.replace(/^[×x]/,''));
-   if(!recognized&&!agreement&&!/^(?:提示|确认提交)?(?:是否确认提交|确定提交|确认提交|确定要提交)(?:本次)?(?:问卷|报名|答卷|表单)?[吗？?。]*(?:取消)?(?:确认提交|确认|确定|提交)(?:取消)?$/.test(content))return wait('未能核实弹窗内容');
+   if(!recognized&&!agreement&&!/^(?:提示|确认提交)?(?:是否确认提交|确定提交|确认提交|确定要提交)(?:本次)?(?:你的|您的)?(?:问卷|报名|答卷|表单|结果)?[吗？?。]*(?:取消)?(?:确认提交|确认|确定|提交)(?:取消)?$/.test(content))return wait('未能核实弹窗内容');
    const agreementButtons=agreement?[...modal.querySelectorAll('button,a,[role=button],input[type=button],.layui-layer-btn0,.layui-layer-btn1,.btn')].filter(b=>show(b)&&buttonText(b)==='同意并继续'&&!b.matches('a[href^="http"]')):[];
    const eligible=agreement?agreementButtons:buttons.filter(b=>/^(确认并完成|同意并提交|确认提交|提交|确定|确认|同意|同意并继续|继续提交|完成提交)$/.test(buttonText(b)));
    if(eligible.length!==1)return wait('弹窗确认按钮不唯一');

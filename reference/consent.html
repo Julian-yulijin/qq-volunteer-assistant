@@ -7,7 +7,7 @@
 <select id="cases" onchange="location.hash=this.value;location.reload()"></select>
 <article><div id="form"></div><p><button id="ctlNext">提交</button></p><strong id="status"></strong></article>
 <script>
-const cases=['多项必选','隐藏原生框','独立标签','ARIA 复选框','自绘图标','异步勾选','按钮延迟启用','延迟授权弹窗','连续两次弹窗','提交前弹窗','动态追加授权','可选推广不勾选','必选第三方共享','已勾选和未勾选混合','弹窗加普通确认','Shadow DOM','腾讯文档样式','验证码','未知必选条款','框状态不生效','仅二次确认','自定义带原生框','异步替换控件','报名用途收集说明','问卷星双协议框','问卷星协议弹窗','弹窗含额外条款','问卷星外层标签'];
+const cases=['多项必选','隐藏原生框','独立标签','ARIA 复选框','自绘图标','异步勾选','按钮延迟启用','延迟授权弹窗','连续两次弹窗','提交前弹窗','动态追加授权','可选推广不勾选','必选第三方共享','已勾选和未勾选混合','弹窗加普通确认','Shadow DOM','腾讯文档样式','验证码','未知必选条款','框状态不生效','仅二次确认','自定义带原生框','异步替换控件','报名用途收集说明','问卷星双协议框','问卷星协议弹窗','弹窗含额外条款','问卷星外层标签','腾讯文档确认弹窗'];
 const $=id=>document.getElementById(id);
 const k=Number(location.hash.slice(1)||0);
 cases.forEach((name,i)=>$('cases').add(new Option((i+1)+' · '+name,i,false,i===k)));
@@ -27,6 +27,12 @@ function modal(t,next,caption='确认并完成'){
  b.onclick=()=>{state.finalClicks++;if(!checks.every(f=>f()))return;d.close();d.remove();next()};d.showModal()
 }
 function proceed(){
+ if(k==28){
+   const d=document.createElement('div');d.className='dui-dragger dui-modal form-confirm dui-modal-visible';
+   d.innerHTML='<div class="dui-modal-content">确认提交你的结果吗？</div><div class="dui-modal-footer"><button class="dui-button dui-button-type-default">取消</button><button class="dui-button dui-modal-footer-ok dui-button-type-primary">确认</button></div>';
+   d.querySelector('.dui-modal-footer-ok').onclick=()=>{state.finalClicks++;d.remove();done()};
+   document.body.append(d);return
+ }
  if(k==25||k==26){
    const d=document.createElement('div');d.className='layui-layer';
    d.innerHTML='<div>提示</div><span>×</span><div>请阅读并同意问卷星 <a>《填答者协议》</a> 和 <a>《隐私条款》</a>'+(k==26?'并同意向第三方共享信息':'')+'</div><a class="layui-layer-btn0">取消</a><a class="layui-layer-btn1">同意并继续</a>';
@@ -63,6 +69,7 @@ switch(k){
  case 14:add(form);break;
  case 15:add(form.attachShadow({mode:'open'}));break;
  case 16:btn.removeAttribute('id');btn.innerText='立即提交';add(form,'我已阅读并同意《腾讯文档隐私政策》');break;
+ case 28:add(form,'我已阅读并同意《腾讯文档隐私政策》');break;
  case 17:form.id='captcha';add(form);break;
  case 18:add(form,'接受未知条款');break;
  case 21:add(form).parentElement.className='el-checkbox';break;

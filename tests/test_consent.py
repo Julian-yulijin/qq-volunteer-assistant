@@ -23,21 +23,21 @@ try:
  import consent
  results=[]
  names=b.eval('Array.from(document.querySelectorAll("option"),e=>e.textContent)')
- assert len(names)==28
+ assert len(names)==29
  for k,name in enumerate(names):
   b.navigate("about:blank")
   b.navigate(url+"#"+str(k))
   assert b.wait_for("typeof state==='object'&&location.protocol==='file:'")
   marker=b.eval("window.__volunteerReviewId='mock'")
-  r=SimpleNamespace(review_id=marker,review_target=b.target_id,review_url=b.eval("location.href"),platform="qqdocs" if k==16 else "wjx",questions=[],plan=[],unresolved=[])
+  r=SimpleNamespace(review_id=marker,review_target=b.target_id,review_url=b.eval("location.href"),platform="qqdocs" if k in (16,28) else "wjx",questions=[],plan=[],unresolved=[])
   w.last_messages.return_value=['确认编号 abc','1']
-  with patch.object(consent,'urlsplit',return_value=SimpleNamespace(scheme='https',hostname='docs.qq.com' if k==16 else 'v.wjx.cn')),patch.object(main.secrets,'token_hex',return_value='abc'),patch.object(main,'leave_cancelled_form',return_value=True):
+  with patch.object(consent,'urlsplit',return_value=SimpleNamespace(scheme='https',hostname='docs.qq.com' if k in (16,28) else 'v.wjx.cn')),patch.object(main.secrets,'token_hex',return_value='abc'),patch.object(main,'leave_cancelled_form',return_value=True):
    out=main.wait_phone_confirm(w,b,cfg,{},r,'local')
   state=json.loads(b.eval("JSON.stringify(state)"))
   ok=k not in (12,17,18,19,26)
   expected=3 if k==0 else 2 if k in (8,10,14) else 0 if k in (12,17,18,20,25,26) else 1
   passed=(state['accepted']==out['ok']==ok and state['clicks']==int(ok or k==26) and state['extra']==0
-          and state['finalClicks']==(2 if k==8 else int(k in (7,9,14,20,25))) and state['toggles']==expected)
+          and state['finalClicks']==(2 if k==8 else int(k in (7,9,14,20,25,28))) and state['toggles']==expected)
   results.append([name,passed,state,out['msg']])
   print('PASS' if passed else 'FAIL',name,state if not passed else '',flush=True)
 

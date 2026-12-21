@@ -133,7 +133,10 @@ SUBMIT_JS = r"""
 SUCCESS_JS = r"""
 (function(){
   var t=document.body?document.body.innerText:'';
-  return /提交成功|已提交|感谢您的填写|填写成功/.test(t);
+  if(/提交成功|感谢您的填写|填写成功/.test(t)) return true;
+  if(/再填一份/.test(t) && /查看详情/.test(t)) return true;
+  if(/#\/submit-result/.test(location.href) && /已提交/.test(t)) return true;
+  return false;
 })()
 """
 
