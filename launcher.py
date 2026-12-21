@@ -61,7 +61,7 @@ def agent_input(raw):
 
 def main(draft=None):
     win=tk.Tk()
-    win.title("QQ 志愿报名助手  ·  1.4.3")
+    win.title("QQ 志愿报名助手  ·  1.4.4")
     win.geometry("780x640")
     win.minsize(680,590)
     style=ttk.Style()
@@ -148,7 +148,7 @@ def main(draft=None):
             temp.write_text(json.dumps(candidate,ensure_ascii=False,indent=2),encoding="utf8")
             temp.replace(SETTINGS)
             cfg=candidate
-            win.title("QQ 志愿报名助手  ·  1.4.3")
+            win.title("QQ 志愿报名助手  ·  1.4.4")
         except (ValueError,OSError) as exc:
             messagebox.showerror("未保存",str(exc))
             return False
