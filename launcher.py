@@ -61,7 +61,7 @@ def agent_input(raw):
 
 def main(draft=None):
     win=tk.Tk()
-    win.title("QQ 志愿报名助手  ·  1.4.0")
+    win.title("QQ 志愿报名助手  ·  1.4.1")
     win.geometry("780x640")
     win.minsize(680,590)
     style=ttk.Style()
@@ -133,7 +133,7 @@ def main(draft=None):
     ttk.Checkbutton(options,text="我符合指定的发色、着装和言行要求，对该题回答“能”",variable=appearance).pack(anchor="w",pady=6)
     line(options,"只有你确认符合要求时才勾。其他题目可在「5 自定义功能」逐条设置。")
     consent_opt=tk.BooleanVar(value=cfg["notify"].get("consent_on_one") is True)
-    ttk.Checkbutton(options,text="回复 1 时，同意并勾选本次报名所需的隐私政策及信息收集授权",
+    ttk.Checkbutton(options,text="回复 1 同意报名信息收集、隐私条款及问卷星填答者协议",
                     variable=consent_opt).pack(anchor="w",pady=4)
     line(options,"仅在确认后提交模式生效。若要逐份阅读条款，请保持关闭。")
     def save(silent=False):
@@ -148,7 +148,7 @@ def main(draft=None):
             temp.write_text(json.dumps(candidate,ensure_ascii=False,indent=2),encoding="utf8")
             temp.replace(SETTINGS)
             cfg=candidate
-            win.title("QQ 志愿报名助手  ·  1.4.0")
+            win.title("QQ 志愿报名助手  ·  1.4.1")
         except (ValueError,OSError) as exc:
             messagebox.showerror("未保存",str(exc))
             return False

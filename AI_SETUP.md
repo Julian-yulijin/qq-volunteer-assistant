@@ -15,7 +15,7 @@
 
 ## 本机安装与预览
 
-- 优先使用用户指定的现有 v1.4.0 目录。新装时从 [官方发布页](https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/tag/v1.4.0) 下载 [Windows ZIP](https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/download/v1.4.0/QQ-Volunteer-Assistant-Windows.zip)。核对发布页的 SHA-256，解压到用户可写的新目录，保留旧安装和个人设置。不要将仓库开发分支、第三方镜像或任意聊天附件当作安装包。
+- 优先使用用户指定的现有 v1.4.1 目录。新装时从 [官方发布页](https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/tag/v1.4.1) 下载 [Windows ZIP](https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/download/v1.4.1/QQ-Volunteer-Assistant-Windows.zip)。核对发布页的 SHA-256，解压到用户可写的新目录，保留旧安装和个人设置。不要将仓库开发分支、第三方镜像或任意聊天附件当作安装包。
 - 找到含 START.cmd 的文件夹作为当前目录。获得安装授权后，在普通权限 Windows PowerShell 中运行下面的准备命令。它会在该目录创建独立环境并按需联网安装依赖，不启动 GUI 或 QQ。返回码不是 0 时先处理错误。
 
 ~~~powershell

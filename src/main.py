@@ -262,7 +262,7 @@ def wait_phone_confirm(w, browser, cfg: dict, fields: dict, res, url: str,
     reminders = []
     marker = "确认编号 " + secrets.token_hex(5)
     consent_enabled=n.get("consent_on_one") is True
-    notice="回复1将同意本次报名隐私政策及信息收集授权 ｜ " if consent_enabled else ""
+    notice="回复1将同意本次报名信息收集、问卷星填答者协议及隐私条款 ｜ " if consent_enabled else ""
     text = marker + " ｜ " + notice + build_notify_text(fields, res, url)
     def result(msg, ok=False):
         return {"ok": ok, "msg": msg, "pending": None}

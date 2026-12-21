@@ -30,7 +30,9 @@ STEP=r"""
  const ordinary=/^(?:我|本人)?(?:确认提交|(?:已)?(?:确认|核对)以上信息无误)$/;
  const policy=/^(?:我|本人)?(?:已经|已)?(?:仔细|认真|充分)?(?:阅读|知悉|了解|查看|阅知)?(?:并|且)?(?:同意|接受|同意并接受)《?(?:本次活动|本次报名|问卷星|腾讯文档|本问卷|本表单|活动报名)?(?:隐私政策|隐私保护政策|隐私保护指引|隐私协议|隐私声明|个人信息保护政策|个人信息保护指引|个人信息收集及使用说明|个人信息处理规则|隐私条款|报名隐私政策|个人信息收集说明|隐私保护声明)》?(?:[,，]允许收集报名信息)?$/;
  const collection=/^(?:我|本人)?(?:同意|允许|授权|同意授权)(?:本次活动主办方|活动主办方|主办方|组织方|问卷发布者|表单创建者)?(?:为本次报名|为本次活动报名)?(?:收集|处理|使用|收集并使用|收集和使用|收集及使用)(?:我的|本人|本人的)?(?:本次)?(?:活动)?(?:报名信息|报名资料|报名所需的?个人信息|个人信息[,，]?(?:仅)?用于本次(?:活动)?报名)$/;
- const related=t=>policy.test(t)||collection.test(t)||ordinary.test(t);
+ const pair='《填答者协议》和《隐私条款》';
+ const combined=t=>g.wjx&&['我已阅读并同意'+pair,'我已阅读并同意问卷星'+pair].includes(t);
+ const related=t=>combined(t)||policy.test(t)||collection.test(t)||ordinary.test(t);
  const controls='input[type=checkbox],[role=checkbox],[aria-checked][role=switch],.checkbox,.check-box,.checkBox,.weui-check,.van-checkbox,.el-checkbox,.ant-checkbox,.ui-checkbox,[data-checkbox],.check-icon,.checkbox-icon';
  const candidates=[];
  let recognized=0;
@@ -44,6 +46,15 @@ STEP=r"""
    const byId=(e.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>e.getRootNode().getElementById(id)?.textContent||'').join('');
    const title=norm(e.closest('.field,.question')?.querySelector('.field-label,.question-title')?.innerText);
    let text=norm(label?.innerText||byId||e.getAttribute('aria-label')||e.innerText);
+   if(g.wjx && !modal && !combined(text)){
+     let ancestor=e.parentElement;
+     for(let i=0;i<3&&ancestor&&ancestor!==document.body;i++,ancestor=ancestor.parentElement){
+       const nearbyText=norm(ancestor.innerText);
+       if(combined(nearbyText)&&ancestor.querySelectorAll('input[type=checkbox],[role=checkbox]').length<=1){
+         text=nearbyText;break;
+       }
+     }
+   }
    if(!text&&wrap&&wrap!==document.body)text=norm(wrap.innerText);
    if(/^(同意|我同意|已阅读并同意)$/.test(text)&&related(title))text=title;
    const nearby=e.closest('.agreement,.consent,.privacy,.check-row,.ui-checkbox,.van-checkbox,.el-checkbox');
@@ -82,8 +93,10 @@ STEP=r"""
  const buttonText=b=>norm(b.innerText||b.value||b.getAttribute('aria-label'));
  if(modal){
    const content=norm(modal.innerText);
-   if(!recognized&&!/^(?:提示|确认提交)?(?:是否确认提交|确定提交|确认提交|确定要提交)(?:本次)?(?:问卷|报名|答卷|表单)?[吗？?。]*(?:取消)?(?:确认提交|确认|确定|提交)(?:取消)?$/.test(content))return wait('未能核实弹窗内容');
-   const eligible=buttons.filter(b=>/^(确认并完成|同意并提交|确认提交|提交|确定|确认|同意|同意并继续|继续提交|完成提交)$/.test(buttonText(b)));
+   const agreement=g.wjx && /^(?:提示)?[×x]?(?:请阅读并同意问卷星)《填答者协议》和《隐私条款》[。！]?(?:取消同意并继续|同意并继续取消)$/.test(content.replace(/^[×x]/,''));
+   if(!recognized&&!agreement&&!/^(?:提示|确认提交)?(?:是否确认提交|确定提交|确认提交|确定要提交)(?:本次)?(?:问卷|报名|答卷|表单)?[吗？?。]*(?:取消)?(?:确认提交|确认|确定|提交)(?:取消)?$/.test(content))return wait('未能核实弹窗内容');
+   const agreementButtons=agreement?[...modal.querySelectorAll('button,a,[role=button],input[type=button],.layui-layer-btn0,.layui-layer-btn1,.btn')].filter(b=>show(b)&&buttonText(b)==='同意并继续'&&!b.matches('a[href^="http"]')):[];
+   const eligible=agreement?agreementButtons:buttons.filter(b=>/^(确认并完成|同意并提交|确认提交|提交|确定|确认|同意|同意并继续|继续提交|完成提交)$/.test(buttonText(b)));
    if(eligible.length!==1)return wait('弹窗确认按钮不唯一');
    const b=eligible[0],key=content+buttonText(b);
    if(state.buttons.has(b)||state.signatures.has(key))return wait('已点击弹窗，等待结果');
@@ -112,7 +125,7 @@ def reply_submit(browser,platform,review):
     if not (p.scheme=="https" and p.hostname in trusted):
         out["message"]="非预期问卷域名，停止提交"
         return out
-    args=dict(url=review.review_url,id=review.review_id,sent=False)
+    args=dict(url=review.review_url,id=review.review_id,sent=False,wjx=platform=="wjx")
     deadline=time.monotonic()+15
     settled_at=time.monotonic()+.32
     boxes=dialogs=0
