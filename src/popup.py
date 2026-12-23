@@ -55,7 +55,7 @@ def _focus_form_window() -> bool:
 
 
 def _run_dialog(title: str, head: list[str], body: list[str] | None,
-                hint: str, urgent: bool, dismissed: threading.Event) -> None:
+                hint: str, urgent: bool, dismissed: threading.Event, form_button=True) -> None:
     """在弹窗线程里创建并销毁 Tk 窗口；返回时所有 Tk 对象都只由本线程持有。"""
     import tkinter as tk
     if dismissed.is_set():
@@ -95,9 +95,11 @@ def _run_dialog(title: str, head: list[str], body: list[str] | None,
         def close():
             root.destroy()
 
-        tk.Button(bar, text="切到浏览器（自己点提交）", command=go, width=26, height=2,
-                  font=("Microsoft YaHei UI", 10)).pack(side="left", padx=(16, 6))
-        tk.Button(bar, text="知道了", command=close, width=10, height=2).pack(side="left")
+        if form_button:
+            tk.Button(bar, text="切到浏览器（自己点提交）", command=go, width=26, height=2,
+                      font=("Microsoft YaHei UI", 10)).pack(side="left", padx=(16, 6))
+        tk.Button(bar, text="知道了", command=close, width=10, height=2).pack(
+            side="left" if form_button else "top")
         root.bind("<Escape>", lambda e: close())
         # 放右下角，不盖住浏览器中间
         root.update_idletasks()
@@ -131,13 +133,13 @@ def _run_dialog(title: str, head: list[str], body: list[str] | None,
 
 
 def show(title: str, head: list[str], body: list[str] | None = None,
-         hint: str = "", urgent: bool = False) -> threading.Thread:
+         hint: str = "", urgent: bool = False, *, form_button=True) -> threading.Thread:
     """非阻塞弹窗。失败就退回系统消息框。"""
     dismissed = threading.Event()
 
     def run():
         try:
-            _run_dialog(title, head, body, hint, urgent, dismissed)
+            _run_dialog(title, head, body, hint, urgent, dismissed, form_button)
         except Exception as exc:
             print("[弹窗] 切换到系统提醒", type(exc).__name__, flush=True)
             if not dismissed.is_set():

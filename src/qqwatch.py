@@ -317,6 +317,7 @@ class QQWatcher:
         except Exception:
             ok = False
         self.health.update(ok,now,self.recover,alert,self.inbox.log)
+        return bool(ok)  # None 表示本轮还没到复查时间
 
     def next_link(self):
         url,self.last_text = self.inbox.pop()

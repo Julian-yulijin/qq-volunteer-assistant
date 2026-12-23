@@ -440,6 +440,45 @@ def startup_check(w, browser, cfg: dict) -> list[str]:
 BROWSER_LOCK = __import__("threading").Lock()
 
 
+class WatchStatus:
+    """仅管理监听状态弹窗，保留独立的报名和回执窗口。"""
+    def __init__(self):
+        self.warning = self.normal = None
+        self.startup_failed = False
+
+    def warn(self, problems=None, *, retry=True):
+        popup.dismiss(self.normal)
+        self.normal = None
+        if self.warning is not None and self.warning.is_alive():
+            return
+        if problems:
+            self.startup_failed = True
+        self.warning = popup.show(
+            "志愿报名助手 · 开工自检没通过" if problems else "志愿监听异常",
+            ["下面这些问题会导致漏抢：", *problems] if problems else
+            ["无法持续读取目标群，可能漏掉新招募。", "请检查 QQ 登录和群会话列表。"],
+            hint="正在自动复查，恢复后会关闭此提醒。" if retry else "监听已停止，请修复后重新启动。",
+            urgent=True, form_button=False)
+
+    def check(self, w, browser, cfg):
+        if not w.check_health(self.warn) or self.warning is None:
+            return
+        if self.startup_failed:
+            try:
+                with BROWSER_LOCK:
+                    if startup_check(w, browser, cfg):
+                        return
+            except Exception as exc:
+                w.inbox.log("自检复查失败", error=type(exc).__name__)
+                return
+        popup.dismiss(self.warning)
+        self.warning = None
+        self.startup_failed = False
+        w.inbox.log("检测状态正常")
+        self.normal = popup.show("志愿报名助手 · 检测状态正常", ["QQ 群消息监听已恢复。"],
+                                 hint="正在继续监听新招募。", form_button=False)
+
+
 def browser_watchdog(browser, stop_event, w=None, cfg=None) -> None:
     """后台保活：连接断了就重连、没有窗口就重开；顺带盯着腾讯文档登录态。"""
     last_docs = 0.0
@@ -510,30 +549,27 @@ def cmd_watch(cfg: dict, submit: bool, once: bool, take_existing: bool = False) 
     try:
         if not w.ensure_chat():
             print(f"[WARN] 当前不是目标群，也自动切不过去：{w.current_chat()}")
-        bad = startup_check(w, b, cfg)
+        status = WatchStatus()
+        with BROWSER_LOCK:
+            bad = startup_check(w, b, cfg)
         if bad:
             print("\n[开工自检] 发现 %d 个问题，会导致漏抢：" % len(bad))
             for x in bad:
                 print("   - " + x)
-            popup.show("志愿报名助手 · 开工自检没通过", ["下面这些问题会导致漏抢："] + bad,
-                       [], hint="修好再挂着跑，否则这一轮等于白盯。", urgent=True)
+            status.warn(bad, retry=not (once or direct_mode))
             if once or direct_mode:
                 return 5
         else:
             print("[开工自检] QQ 可读、主群/副群/回执会话都在、浏览器就绪")
         w.prime(take_existing)
         last_beat = time.monotonic()
-        def alert_unreadable():
-            popup.show("志愿监听异常", ["无法持续读取目标群，可能漏掉新招募。"],
-                       ["请确认 QQ 已登录，两个群均在会话列表中。"],
-                       hint="程序会自动重试，恢复后会记录日志。", urgent=True)
         while True:
             t_poll = time.perf_counter()
             try:
-                w.check_health(alert_unreadable)
+                status.check(w, b, cfg)
                 if time.monotonic() - last_beat > 60:
                     last_beat = time.monotonic()
-                    w.inbox.log("心跳", healthy=not w.health.failures,
+                    w.inbox.log("心跳", healthy=not w.health.failures and status.warning is None,
                                 count=w.msg_count(), queued=len(w.inbox.pending))
                 url = w.poll(scan) or w.poll_primary_preview(scan) or w.check_secondary(scan)
             except Exception as exc:
