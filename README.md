@@ -17,9 +17,9 @@
 
 如果你常在 QQ 群里等志愿活动报名，可以让助手帮你留意新消息。它会识别支持的报名链接，按你填写的时间表检查冲突，再把你保存的资料填到表里。**默认由你在浏览器里检查并亲自提交。**
 
-[下载 Windows 使用包](https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/download/v1.4.5/QQ-Volunteer-Assistant-Windows.zip) · [查看版本和校验值](https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/tag/v1.4.5) · [反馈问题](https://github.com/Julian-yulijin/qq-volunteer-assistant/issues)
+[下载 Windows 使用包](https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/download/v1.4.6/QQ-Volunteer-Assistant-Windows.zip) · [查看版本和校验值](https://github.com/Julian-yulijin/qq-volunteer-assistant/releases/tag/v1.4.6) · [反馈问题](https://github.com/Julian-yulijin/qq-volunteer-assistant/issues)
 
-**v1.4.5**　监听恢复后，助手会自动关闭旧警告，并提示一次「检测状态正常」。状态窗口只保留「知道了」按钮。原版用户请按第 11 步解压到新目录，原来的个人资料和课表可以沿用。
+**v1.4.6**　已配置的个人资料支持更多题目问法，例如「电话号码」「学生编号」「所在院系」。常见的他人信息字段依旧需要人工处理。直接提交模式仍要求题名精确匹配。原版用户请按第 11 步解压到新目录，原来的个人资料和课表可以沿用。
 
 > **第一次用？** 下载 ZIP，右键选“全部解压”，在解压后的文件夹里双击 **使用说明.html**。它和这份说明内容相同，断网也能看。打开 START.cmd 后，只需在第一栏填写群名就能开始使用。不需要 GitHub 账号、Git、编程软件或管理员命令。
 
@@ -402,7 +402,7 @@
 
 到 [Issues](https://github.com/Julian-yulijin/qq-volunteer-assistant/issues) 新建问题。可以复制下面几行，删除任何能识别个人和活动的内容后再发布。
 
-    使用版本 v1.4.5
+    使用版本 v1.4.6
     Windows 版本与 QQ 版本
     点过哪几个按钮
     本来希望看到什么
@@ -416,7 +416,7 @@
 
 **从 D 盘换到 E 盘，或换一个目录**　公开版不要求指定盘符。先按第 9 步结束监听，关闭助手和专用 Edge。在目标位置重新解压原始 ZIP，例如 E:\QQVolunteer。需要沿用同一台电脑上的资料时，仅把自己旧版的 config.json 复制到新 START.cmd 旁。双击新位置的 START.cmd，等它重新安装依赖。核对五页设置、重新检查环境并启动。桌面快捷方式要指向新位置。若以前自己创建过开机任务，请检查任务的程序路径和起始目录，避免旧副本同时运行。确认新位置可用前保留原文件。
 
-**从旧版更新到 v1.4.5**　旧版只预填的用户仍默认只预填，已开手机确认的用户沿用确认模式。不会自动开启直接提交。请核对第四页的选项。
+**从旧版更新到 v1.4.6**　旧版只预填的用户仍默认只预填，已开手机确认的用户沿用确认模式。不会自动开启直接提交。请核对第四页的选项。
 
 **更新**　先停止监听并关闭专用 Edge。下载新版 ZIP，解压到新文件夹。若新版说明确认配置兼容，可以仅将原目录的 config.json 复制过去；有疑问就在设置窗口重新填写。不要把旧版 .venv 或浏览器资料直接搬过去。
 

@@ -67,12 +67,42 @@ class FillResult:
 
 # ---------------- 规则匹配 ----------------
 
-def match_rule(label: str, rules: list) -> dict | None:
+# 仅为用户已有的对应规则补充题名，不提供任何默认个人答案。
+QUESTION_ALIASES = (
+    ("姓名", "名字", "真实姓名", "报名人姓名", "志愿者姓名"),
+    ("学号", "学生编号", "学生证号", "学生证号码", "校园学号"),
+    ("手机", "手机号码", "手机号", "联系电话", "电话号码", "联系号码", "联络电话"),
+    ("QQ号", "QQ号码", "QQ账号", "QQ账户", "QQ联系方式", "腾讯QQ号"),
+    ("学院", "书院", "院系", "院系名称", "所属院系", "所在院系", "所属院部"),
+    ("班级", "行政班", "所在班", "所属班", "班别", "班号"),
+    ("政治面貌", "政治身份", "政治面目", "党团身份"),
+    ("性别", "本人性别", "生理性别"),
+)
+TIME_ALIASES = ("活动时间", "时间段", "服务时间", "活动日期", "可参与时段", "可参加时段",
+                "可参与时间", "可参加时间", "志愿服务时段", "报名时段", "服务场次")
+OTHER_PEOPLE = ("紧急联系人", "应急联系人", "紧急联系", "应急联系", "家长", "监护人",
+                "辅导员", "负责人", "组长", "队长", "推荐人", "室友", "其他成员", "他人",
+                "团队名称", "团队名字", "队伍名称", "队伍名字")
+
+
+def match_rule(label: str, rules: list, *, strict=False) -> dict | None:
     nl = norm(label)
     best = None
     for r in rules:
-        for kw in r.get("match", []):
-            nk = norm(kw)
+        keywords = r.get("match", [])
+        normalized = [norm(keyword) for keyword in keywords]
+        personal = next((group for group in QUESTION_ALIASES if any(norm(alias) in normalized for alias in group)), ())
+        if personal and any(term in nl for term in OTHER_PEOPLE):
+            continue
+        if strict:
+            if any(features.label(label) == features.label(keyword) for keyword in keywords):
+                return r
+            continue
+        if r.get("type") == "timeslot":
+            normalized.extend(map(norm, TIME_ALIASES))
+        else:
+            normalized.extend(map(norm, personal))
+        for nk in normalized:
             if nk and nk in nl:
                 score = len(nk)
                 if best is None or score > best[0]:
@@ -205,10 +235,8 @@ def build_plan(questions: list, rules: list, avail: dict | None = None, extensio
             else:
                 unresolved.append({"i": q["i"], "label": q["label"], "why": "没有唯一的“能”选项，请核对"})
             continue
-        rule = match_rule(q["label"], rules)
+        rule = match_rule(q["label"], rules, strict=strict)
         kind = (rule or {}).get("type", "")
-        if strict and rule is not None and not any(features.label(q["label"])==features.label(k) for k in rule.get("match",[])):
-            rule=None
         if rule is None:
             if q.get("required"):
                 unresolved.append({"i": q["i"], "label": q["label"], "why": "无匹配规则"})

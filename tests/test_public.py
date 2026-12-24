@@ -44,6 +44,32 @@ class PublicSettings(unittest.TestCase):
         self.assertFalse(plan)
         self.assertTrue(missing)
 
+    def test_question_aliases_for_existing_profiles(self):
+        examples = (
+            ("姓名", "您的名字"), ("学号", "学生编号"), ("手机", "电话号码"),
+            ("手机", "联络电话"), ("QQ号码", "QQ账号"), ("学院", "所在院系"),
+            ("班级", "行政班"), ("政治面貌", "党团身份"), ("性别", "本人性别"),
+        )
+        for keyword, alias in examples:
+            rule = {"match": [keyword], "type": "text", "value": "示例"}
+            with self.subTest(alias=alias):
+                self.assertIs(filler.match_rule(alias, [rule]), rule)
+                self.assertIsNone(filler.match_rule(alias, [rule], strict=True))
+        time_rule = {"match": ["活动时间"], "type": "timeslot"}
+        self.assertIs(filler.match_rule("您可参与的时段（可参与时段）", [time_rule]), time_rule)
+        self.assertIsNone(filler.match_rule("电话号码", []))
+
+    def test_phone_alias_does_not_fill_other_people(self):
+        phone = {"match": ["手机", "联系电话"], "type": "text", "value": "PHONE"}
+        qq = {"match": ["QQ号码"], "type": "text", "value": "QQ"}
+        questions = [dict(i=i, label=label, required=True, options=[])
+                     for i, label in enumerate(("电话号码", "紧急联系人电话号码",
+                                                "家长联系电话", "QQ联系方式"))]
+        plan, missing = filler.build_plan(questions, [phone, qq])
+        self.assertEqual([(item["i"], item["value"]) for item in plan], [(0, "PHONE"), (3, "QQ")])
+        self.assertEqual([item["i"] for item in missing], [1, 2])
+        self.assertIs(filler.match_rule("联系电话", [phone], strict=True), phone)
+
     def test_no_private_values_in_notification(self):
         res=filler.FillResult("ok",questions=[{"i":0,"label":"学号"}],plan=[{"i":0,"value":"DEMO-ID"}])
         self.assertNotIn("DEMO-ID",main.build_notify_text({},res,"local"))
