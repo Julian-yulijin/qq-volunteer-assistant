@@ -275,6 +275,15 @@ def main() -> int:
         plan,missing,_=apply_example('<div class="ui-radio"><input type="radio"><div class="label">不能</div></div>')
         check("只有不能时留待人工",not plan and bool(missing))
         check("不扩展到其他资格题",not filler.appearance_requirement("您是否符合活动要求（需有驾驶证）"))
+        local_page('<div id="divQuestion"><div class="field" req="1"><div class="field-label"><span class="topichtml">'
+                   '注意：请确认好时间再提交报名。</span></div>'
+                   '<div class="ui-checkbox"><input type="checkbox" id="ack"><div class="label">已确认</div></div>'
+                   '</div></div><button id="ctlNext">提交</button>')
+        qs1=json.loads(b.eval(fill_js.DESCRIBE_JS))
+        plan1,missing1=filler.build_plan(qs1,[])
+        r1=json.loads(b.eval(fill_js.APPLY_JS_TEMPLATE.replace("__PLAN__",json.dumps(plan1,ensure_ascii=False))))
+        check("单选项题自动勾上",not missing1 and b.eval("document.querySelector('#ack').checked")
+              and not r1.get("missed"),f"plan={plan1} res={r1}")
         end='<button id="ctlNext">提交</button>'
         local_page('<label><input id="box" type="checkbox">我已确认以上信息无误</label>'+end)
         check("未确认前不勾选",not b.eval("document.querySelector('#box').checked"))

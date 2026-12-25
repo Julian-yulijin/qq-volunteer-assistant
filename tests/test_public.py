@@ -44,6 +44,22 @@ class PublicSettings(unittest.TestCase):
         self.assertFalse(plan)
         self.assertTrue(missing)
 
+    def test_single_option_always_filled(self):
+        q=dict(i=0,label="注意：请确认好时间再提交报名。多次请假或无故缺席将会影响后续报名资格！",
+               options=["已确认"],required=True)
+        plan,missing=filler.build_plan([q],[])
+        self.assertEqual([(p["i"],p["value"]) for p in plan],[(0,"已确认")])
+        self.assertFalse(missing)
+        plan,missing=filler.build_plan([dict(q,required=False)],[])
+        self.assertEqual([p["value"] for p in plan],["已确认"])
+        # 只有一个时段的题仍按空闲时间判断，不替人选冲突时段
+        slot=dict(i=0,label="活动时间",options=["12月5日（周六）9:00-11:00"],required=True)
+        rule={"match":["活动时间"],"type":"timeslot","value":""}
+        plan,missing=filler.build_plan([slot],[rule],
+                                       {"weekly":[{"days":[1],"ranges":[["09:00","11:00"]]}]})
+        self.assertFalse(plan)
+        self.assertTrue(missing)
+
     def test_question_aliases_for_existing_profiles(self):
         examples = (
             ("姓名", "您的名字"), ("学号", "学生编号"), ("手机", "电话号码"),

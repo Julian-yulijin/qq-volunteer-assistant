@@ -238,6 +238,11 @@ def build_plan(questions: list, rules: list, avail: dict | None = None, extensio
         rule = match_rule(q["label"], rules, strict=strict)
         kind = (rule or {}).get("type", "")
         if rule is None:
+            # 只有一个选项的题（如「注意：…… ○ 已确认」）没有可选项差异，一律直接选上
+            if len(q["options"]) == 1 and q["options"][0].strip():
+                plan.append({"i": q["i"], "kind": "choice", "value": q["options"][0],
+                             "auto": "single"})
+                continue
             if q.get("required"):
                 unresolved.append({"i": q["i"], "label": q["label"], "why": "无匹配规则"})
             continue
