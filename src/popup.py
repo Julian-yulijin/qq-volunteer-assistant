@@ -60,6 +60,7 @@ def _run_dialog(title: str, head: list[str], body: list[str] | None,
     import tkinter as tk
     if dismissed.is_set():
         return
+    prev_fg = ctypes.windll.user32.GetForegroundWindow()
     root = tk.Tk()
     try:
         root.title(title)
@@ -101,12 +102,15 @@ def _run_dialog(title: str, head: list[str], body: list[str] | None,
         tk.Button(bar, text="知道了", command=close, width=10, height=2).pack(
             side="left" if form_button else "top")
         root.bind("<Escape>", lambda e: close())
-        # 放右下角，不盖住浏览器中间
+        # 放右下角，不盖住浏览器中间；布局完成后再校正一次位置（首次量到的宽度可能偏小，窗口会跑出屏幕）
         root.update_idletasks()
-        w, h = root.winfo_width(), root.winfo_height()
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+        w, h = root.winfo_width(), root.winfo_height()
         root.geometry(f"+{max(0,sw-w-40)}+{max(0,sh-h-90)}")
         root.deiconify()
+        root.update_idletasks()
+        w, h = root.winfo_width(), root.winfo_height()
+        root.geometry(f"+{max(0,sw-w-40)}+{max(0,sh-h-90)}")
         root.update_idletasks()
         hwnd = ctypes.windll.user32.GetAncestor(root.winfo_id(), 2)
         ctypes.windll.user32.ShowWindow(hwnd, 4)
@@ -116,6 +120,10 @@ def _run_dialog(title: str, head: list[str], body: list[str] | None,
         print("[弹窗] 已显示", title, flush=True)
         ctypes.windll.user32.MessageBeep(0x40)
         root.attributes("-topmost", True)
+        # 提醒窗只展示、不抢前台：抢走了就还给弹窗前的窗口，否则紧接着发送手机通知的点击会落空
+        u = ctypes.windll.user32
+        if prev_fg and prev_fg != hwnd and u.GetAncestor(u.GetForegroundWindow(), 2) == hwnd:
+            u.SetForegroundWindow(prev_fg)
 
         def check_dismissed():
             if dismissed.is_set():

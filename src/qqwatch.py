@@ -465,7 +465,8 @@ class QQWatcher:
         hwnd = win.NativeWindowHandle
         if u.GetForegroundWindow() == hwnd:
             return True
-        u.ShowWindow(hwnd, 9)                     # SW_RESTORE
+        if u.IsIconic(hwnd):
+            u.ShowWindow(hwnd, 9)                 # 仅最小化时还原；SW_RESTORE 会把最大化窗口取消最大化
         # 先敲一下 Alt 再抢前台，Windows 才允许
         u.keybd_event(0x12, 0, 0, 0)
         u.SetForegroundWindow(hwnd)
@@ -501,11 +502,21 @@ class QQWatcher:
         rect = control.BoundingRectangle
         if rect.right <= rect.left or rect.bottom <= rect.top:
             return False
-        point = wintypes.POINT((rect.left+rect.right)//2, (rect.top+rect.bottom)//2)
-        if u.GetForegroundWindow() != hwnd or u.GetAncestor(u.WindowFromPoint(point), 2) != hwnd:
+        if u.GetForegroundWindow() != hwnd:
             return False
-        self._click_rect(rect)
-        return True
+        # 置顶弹窗可能盖住控件中心点：中心被挡就换偏左/偏右的点再试
+        cy = (rect.top + rect.bottom) // 2
+        for fx in (0.5, 0.3, 0.7):
+            x = int(rect.left + (rect.right - rect.left) * fx)
+            if u.GetAncestor(u.WindowFromPoint(wintypes.POINT(x, cy)), 2) != hwnd:
+                continue
+            u.SetCursorPos(x, cy)
+            time.sleep(0.05)
+            u.mouse_event(0x0002, 0, 0, 0, 0)
+            time.sleep(0.03)
+            u.mouse_event(0x0004, 0, 0, 0, 0)
+            return True
+        return False
 
     def _phone_focus(self, name, empty=False):
         import ctypes

@@ -288,7 +288,9 @@ def wait_phone_confirm(w, browser, cfg: dict, fields: dict, res, url: str,
             reminders.append(popup.show("志愿报名助手 · 手机通知未确认", [str(detail)], [], hint=hint, urgent=True))
             if not possible and hk is None:
                 return result("无法发送，快捷键未注册，未提交")
-        deadline = start + float(n.get("timeout_s", 600))
+        timeout = float(n.get("timeout_s", 600))
+        # 通知没发出去时手机收不到提醒，别白等整个超时：只留一小段给 F8，避免堵住后面排队的消息
+        deadline = start + (timeout if possible else min(timeout, 60.0))
         while time.monotonic() < deadline:
             reply = read_reply(w, chat, marker) if possible else None
             if time.monotonic() >= deadline:

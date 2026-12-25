@@ -87,7 +87,8 @@ def summary_lines(fields: dict) -> list[str]:
     if fields.get("place"):
         lines.append(f"地点：{fields['place']}")
     if fields.get("count"):
-        lines.append(f"名额：{fields['count']} 人")
+        cnt = str(fields["count"]).strip()
+        lines.append("名额：" + cnt + ("" if cnt.endswith("人") else " 人"))
     if fields.get("route"):
         lines.append(f"路线：{fields['route']}")
     if fields.get("content"):
